@@ -3,6 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>NACHTWACHE - Eichstätt</title>
 <link rel="manifest" href="manifest.webmanifest">
+<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <meta name="theme-color" content="#03040c">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -121,14 +122,14 @@ td:last-child{text-align:right;font-weight:900}tr.me{color:#ffd60a}
 </div>
 
 <script>
-const VERSION='1.12.0';
+const VERSION='1.13.0';
 const GAME_URL=new URL('./',window.location.href).href;
 const RELEASES=[
- ['1.12.0','Spielrahmen für Hochformat, Querformat und andere Auflösungen optimiert, oben nichts mehr abgeschnitten'],
- ['1.11.1','Dieter spricht mit MP3 aus GitHub Action, Baby-Schrei als MP3, gefährlicher roter Rahmen'],
+ ['1.13.0','Gemeinsame Bestenliste über MQTT-Schwarzes-Brett, zwei Vermittlungsserver, pro Name bestes Ergebnis'],
+ ['1.12.0','Spielrahmen für Hochformat, Querformat und andere Auflösungen optimiert'],
+ ['1.11.1','Dieter spricht mit MP3, Baby-Schrei als MP3, gefährlicher roter Rahmen'],
  ['1.11.0','Status-Texte unten, Eichstätt-Sprüche, Countdown auf 0 Uhr, Windanzeige'],
  ['1.10.3','Endbild wieder Burg und Himmel, Baby tiefer und größer'],
- ['1.10.1','Startbild nur Himmel und Burg, Neustart mit Cache-Busting'],
  ['1.10.0','Überwachungsraketen, Super-Raketen, HowTo, Pause'],
  ['1.9.1','Dieter schimpft, Installations-Diagnose'],
  ['1.8.4','Update-Zündschnur'],
@@ -281,7 +282,7 @@ let endAt=0,spawnAt=0,wind=0,quality=.6,fpsAvg=60,lastFrame=performance.now(),fc
 let mood=0,lineY=0,lineVel=0,waveAmp=0,wavePhase=0,waveUntil=0,dieterUntil=0,goldOffset=0;
 let babyAwakeUntil=0,lastBabyState='sleep',dieterText='',dieterTextUntil=0,dieterDuration=2600,slowUntil=0;
 let finaleAnnounced=false,hiddenAt=0,partyUntil=0,versionTaps=0,endAnim=null,session=0;
-let finalScore=null,finalCombo=0,chainActive=false;
+let finalScore=null,finalCombo=0,chainActive=false,lastEndReason='';
 let soundOn=localStorage.getItem('nachtwache_sound')!=='aus';
 const DIETER_SPRUECHE=[
  {text:'RUHE DA UNTEN!',file:'dieter/ruhe.mp3'},
@@ -689,11 +690,95 @@ function sHit(n){if(!AC)return;const notes=[523,587,659,784,880,1046,1174],t=AC.
  g.gain.setValueAtTime(.11,t);g.gain.exponentialRampToValueAtTime(.001,t+.3);
  o.connect(g);out(g,.3);o.start(t);o.stop(t+.32)}
 
-/* BESTENLISTE */
+/* GEMEINSAME BESTENLISTE ÜBER MQTT-SCHWARZES BRETT */
 function getBoard(){try{return JSON.parse(localStorage.getItem('nachtwache_board')||'[]')}catch(e){return[]}}
+const BOARD_TOPIC='nachtwache/eichstaett/valo/v1/device/';
+const BOARD_BROKERS=[
+ 'wss://broker.emqx.io:8084/mqtt',
+ 'wss://broker.hivemq.com:8884/mqtt'
+];
+let deviceId=localStorage.getItem('nachtwache_device');
+if(!deviceId){
+ deviceId='d'+Math.random().toString(36).slice(2,10)+Date.now().toString(36);
+ localStorage.setItem('nachtwache_device',deviceId);
+}
+let remoteBoards={},mqttClients=[];
+function cleanEntry(e){
+ let name=String(e?.name||'').trim().slice(0,14);
+ let score=Math.floor(Number(e?.score)||0);
+ let combo=Math.floor(Number(e?.combo)||0);
+ if(!name||score<=0||score>100000||combo<0||combo>200)return null;
+ return {name,score,combo,ts:Number(e?.ts)||0};
+}
+function mergedBoard(){
+ let byName={},all=[...getBoard()];
+ Object.values(remoteBoards).forEach(list=>{
+  if(Array.isArray(list))all.push(...list);
+ });
+ all.map(cleanEntry).filter(Boolean).forEach(e=>{
+  let key=e.name.toLowerCase();
+  if(!byName[key]||e.score>byName[key].score)byName[key]=e;
+ });
+ return Object.values(byName).sort((a,b)=>b.score-a.score).slice(0,10);
+}
 function boardHTML(me=-1){
- let b=getBoard();if(!b.length)return '<p class="small">Noch keine Nachtwache eingetragen.</p>';
- return '<table>'+b.map((e,i)=>`<tr class="${e.score===me?'me':''}"><td>${i+1}. ${escapeHTML(e.name)}</td><td>x${e.combo}</td><td>${e.score}</td></tr>`).join('')+'</table>';
+ let b=mergedBoard();
+ if(!b.length)return '<p class="small">Noch keine Nachtwache eingetragen.</p>';
+ return '<table>'+b.map((e,i)=>
+  `<tr class="${e.score===me?'me':''}"><td>${i+1}. ${escapeHTML(e.name)}</td><td>x${e.combo}</td><td>${e.score}</td></tr>`
+ ).join('')+'</table>'
+ +'<p class="small" style="margin-top:4px">Gemeinsame Bestenliste</p>';
+}
+function publishBoard(){
+ let payload=JSON.stringify({
+  deviceId,
+  updated:Date.now(),
+  entries:getBoard().map(cleanEntry).filter(Boolean).slice(0,5)
+ });
+ mqttClients.forEach(client=>{
+  if(client.connected)client.publish(BOARD_TOPIC+deviceId,payload,{qos:1,retain:true});
+ });
+}
+function refreshBoardUI(){
+ if(playing||$('overlay').style.display==='none')return;
+ let nameInput=$('name');
+ if(nameInput){
+  let value=nameInput.value;
+  showEnd(lastEndReason||'');
+  if($('name'))$('name').value=value;
+ }else{
+  showStart();
+ }
+}
+function initBoard(){
+ if(!window.mqtt)return;
+ BOARD_BROKERS.forEach(url=>{
+  try{
+   let client=mqtt.connect(url,{
+    clientId:'nachtwache-'+deviceId+'-'+Math.random().toString(36).slice(2,7),
+    clean:true,
+    connectTimeout:6000,
+    reconnectPeriod:8000
+   });
+   client.on('connect',()=>{
+    client.subscribe(BOARD_TOPIC+'+',{qos:1});
+    publishBoard();
+   });
+   client.on('message',(topic,message)=>{
+    try{
+     let data=JSON.parse(message.toString());
+     let id=topic.slice(BOARD_TOPIC.length);
+     if(!id||id===deviceId)return;
+     if(Array.isArray(data.entries)){
+      remoteBoards[id]=data.entries;
+      refreshBoardUI();
+     }
+    }catch(e){}
+   });
+   client.on('error',()=>{});
+   mqttClients.push(client);
+  }catch(e){}
+ });
 }
 function certificateButton(){
  return `<div style="margin-top:12px">
@@ -738,6 +823,7 @@ function showStart(){
  $('overlay').style.display='flex';
 }
 function showEnd(reason){
+ lastEndReason=reason;
  let result=finalScore??score;
  gameVisible=false;hideDieterBubble();
  $('hud').style.display='none';$('version').style.display='none';$('msg').style.opacity=0;
@@ -755,12 +841,15 @@ function saveScore(){
  let result=finalScore??score;
  let name=($('name').value||'Anonym').trim().slice(0,14)||'Anonym';
  localStorage.setItem('zisch_name',name);
- let b=getBoard();b.push({name,score:result,combo:finalCombo});
- b.sort((a,b)=>b.score-a.score);b=b.slice(0,5);
+ let b=getBoard();
+ b.push({name,score:result,combo:finalCombo,ts:Date.now()});
+ b.sort((a,b)=>b.score-a.score);
+ b=b.slice(0,5);
  localStorage.setItem('nachtwache_board',JSON.stringify(b));
+ publishBoard();
  $('box').innerHTML=
- `<div class="logo" style="font-size:44px">${result}</div>${boardHTML(result)}
-  ${certificateButton()}${endButtons()}`;
+  `<div class="logo" style="font-size:44px">${result}</div>${boardHTML(result)}
+   ${certificateButton()}${endButtons()}`;
 }
 
 /* URKUNDE */
@@ -878,6 +967,7 @@ async function shareCertificate(){
  window.open('https://wa.me/?text='+encodeURIComponent(text+' Die Urkunde habe ich als PNG heruntergeladen.'),'_blank');
 }
 
+initBoard();
 showStart();
 $('version').textContent='v'+VERSION;
 $('soundBtn').textContent=soundOn?'🔊 Ton':'🔇 Stumm';
@@ -1360,7 +1450,7 @@ function endGame(reason){
  $('overlay').style.display='none';
  $('hud').style.display='none';$('version').style.display='none';$('msg').style.opacity=0;
  dieterTextUntil=0;babyAwakeUntil=0;slowUntil=0;flash=0;shake=0;
- let board=getBoard();
+ let board=mergedBoard();
  let prevBest=board.length?Math.max(...board.map(e=>e.score)):0;
  let isRecord=finalScore>prevBest&&finalScore>0;
  let now=performance.now();
