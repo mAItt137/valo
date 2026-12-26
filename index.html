@@ -21,9 +21,14 @@ canvas{width:100%;height:100dvh;display:block;touch-action:none}
 #babyFill{height:100%;width:100%;background:linear-gradient(90deg,#d90429,#ffd60a,#2a9d8f);transition:width .25s}
 #babyLabel{text-align:center;font-size:12px;font-weight:800;letter-spacing:2px;margin-top:4px;text-shadow:0 2px 8px #000}
 #msg{position:absolute;top:23%;left:0;right:0;text-align:center;font-size:29px;font-weight:1000;text-shadow:0 4px 22px #000;pointer-events:none;opacity:0;transition:opacity .18s}
+#dieterBubble{position:absolute;left:86px;top:24%;z-index:25;max-width:72%;background:#fff;color:#c4002f;font-weight:1000;font-size:19px;line-height:1.15;padding:13px 16px;border-radius:18px;box-shadow:0 10px 30px rgba(0,0,0,.55);display:none;transform:rotate(-2deg)}
+#dieterBubble:after{content:'';position:absolute;left:-12px;bottom:16px;border-width:9px 14px 9px 0;border-style:solid;border-color:transparent #fff transparent transparent}
+#dieterBubble.show{display:block;animation:dieterPop .18s ease-out}
+@keyframes dieterPop{from{transform:scale(.7) rotate(-5deg);opacity:0}to{transform:scale(1) rotate(-2deg);opacity:1}}
 #version{position:absolute;bottom:calc(8px + env(safe-area-inset-bottom));right:12px;font-size:11px;color:rgba(255,255,255,.55);pointer-events:auto;padding:8px;display:none}
 #overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,rgba(3,4,12,.18),rgba(3,4,12,.42) 55%,rgba(3,4,12,.88));text-align:center;overflow:auto;padding:calc(24px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom))}
 .box{width:100%;max-width:440px}
+.endBox{background:rgba(5,7,15,.72);border:1px solid rgba(255,214,10,.35);border-radius:22px;padding:20px 16px;backdrop-filter:blur(4px);box-shadow:0 18px 50px rgba(0,0,0,.55)}
 .logo{font-size:54px;font-weight:1000;line-height:.95;background:linear-gradient(180deg,#fff,#ffd60a 55%,#ff7b00);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 20px rgba(255,150,0,.5))}
 .sub{color:#ffd60a;font-weight:900;letter-spacing:3px;margin:8px 0 14px;text-shadow:0 2px 12px #000}
 button{background:linear-gradient(180deg,#ff3355,#c4002f);color:#fff;border:none;border-radius:999px;padding:17px 34px;font-size:21px;font-weight:1000;box-shadow:0 8px 30px rgba(217,4,41,.55)}
@@ -54,7 +59,7 @@ td:last-child{text-align:right;font-weight:900}tr.me{color:#ffd60a}
 <button id="soundBtn" onclick="toggleSound()" style="pointer-events:auto;background:rgba(18,24,56,.85);box-shadow:none;font-size:15px;padding:7px 13px;margin-top:8px">🔊 Ton</button>
 <button id="pauseBtn" onclick="togglePause()" style="pointer-events:auto;background:rgba(18,24,56,.85);box-shadow:none;font-size:15px;padding:7px 13px;margin-top:8px">⏸ Pause</button>
 </div>
-<div id="msg"></div><div id="version"></div>
+<div id="msg"></div><div id="dieterBubble"></div><div id="version"></div>
 <div id="updateBar" style="display:none;position:absolute;left:12px;right:12px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:20;background:linear-gradient(180deg,#1e2a5a,#101a45);border:1px solid #ffd60a;border-radius:18px;padding:14px;text-align:center;box-shadow:0 12px 36px rgba(0,0,0,.6)">
  <div style="font-weight:1000;color:#ffd60a">🎆 Neue Version verfügbar</div>
  <div class="small" style="margin:5px 0 11px">Ein Update für die Nachtwache ist bereit.</div>
@@ -90,10 +95,12 @@ td:last-child{text-align:right;font-weight:900}tr.me{color:#ffd60a}
 </div>
 
 <script>
-const VERSION='1.10.1';
+const VERSION='1.10.3';
 const GAME_URL=new URL('./',window.location.href).href;
 const RELEASES=[
- ['1.10.1','Startbild nur Himmel und Burg, Spielelemente erst nach Start-Animation, Zündschnur Richtung korrigiert, Neustart mit Cache-Busting'],
+ ['1.10.3','Endbild wieder Burg und Himmel, Baby tiefer und größer'],
+ ['1.10.2','Zündschnur-Flamme Richtung korrigiert, Dieter-Sprechblase als HTML, Grantler-Stimme'],
+ ['1.10.1','Startbild nur Himmel und Burg, Spielelemente erst nach Start-Animation, Neustart mit Cache-Busting'],
  ['1.10.0','End-Screen deckend, Überwachungsraketen, Super-Raketen, HowTo, Pause'],
  ['1.9.1','Dieter schimpft mit Sprechblasen, Installations-Diagnose'],
  ['1.9.0','Baby zwischen roter Linie und Raketenstart'],
@@ -231,7 +238,37 @@ let finaleAnnounced=false,hiddenAt=0,partyUntil=0,versionTaps=0,endAnim=null,ses
 let finalScore=null,finalCombo=0,chainActive=false;
 let soundOn=localStorage.getItem('nachtwache_sound')!=='aus';
 const DIETER_SPRUECHE=['RUHE DA UNTEN!','MEIN DACH!','ICH RUF DIE POLIZEI!','DAS BABY!!','WER WAR DAS?!','SILVESTER IST VORBEI!','MEINE FENSTER!','DAS WAR KNAPP!','ICH HAB ALLES GESEHEN!','ORDNUNGSAMT!','MEIN AUTO!','WER ZAHLT DAS?!'];
-let lastDieterSpruch='';
+let lastDieterSpruch='',dieterBubbleTimer=null;
+function showDieterBubble(text,duration){
+ let el=$('dieterBubble');
+ el.textContent=text;
+ el.classList.remove('show');void el.offsetWidth;el.classList.add('show');
+ clearTimeout(dieterBubbleTimer);
+ dieterBubbleTimer=setTimeout(()=>el.classList.remove('show'),duration);
+}
+function hideDieterBubble(){
+ clearTimeout(dieterBubbleTimer);
+ $('dieterBubble').classList.remove('show');
+ if(window.speechSynthesis)speechSynthesis.cancel();
+}
+function dieterVoice(text){
+ if(!soundOn||!window.speechSynthesis)return;
+ try{
+  speechSynthesis.cancel();
+  let u=new SpeechSynthesisUtterance(text);
+  u.lang='de-DE';u.pitch=0.25;u.rate=0.82;u.volume=1;
+  let voices=speechSynthesis.getVoices();
+  let voice=
+   voices.find(v=>v.lang&&v.lang.startsWith('de')&&/male|mann|hans|stefan|markus|yannick/i.test(v.name))||
+   voices.find(v=>v.lang&&v.lang.startsWith('de'));
+  if(voice)u.voice=voice;
+  speechSynthesis.speak(u);
+ }catch(e){}
+}
+if(window.speechSynthesis){
+ speechSynthesis.getVoices();
+ speechSynthesis.onvoiceschanged=()=>speechSynthesis.getVoices();
+}
 function dieterSchimpft(duration=2200,text){
  let spruch=text;
  if(!spruch){
@@ -240,6 +277,8 @@ function dieterSchimpft(duration=2200,text){
  }
  lastDieterSpruch=spruch;dieterText=spruch;
  dieterDuration=duration;dieterTextUntil=performance.now()+duration;
+ showDieterBubble(spruch,duration);
+ dieterVoice(spruch);
 }
 function togglePause(){
  if(!playing)return;
@@ -369,6 +408,7 @@ function toggleSound(){
  soundOn=!soundOn;localStorage.setItem('nachtwache_sound',soundOn?'an':'aus');
  $('soundBtn').textContent=soundOn?'🔊 Ton':'🔇 Stumm';
  if(master)master.gain.value=soundOn?.95:0;
+ if(!soundOn&&window.speechSynthesis)speechSynthesis.cancel();
 }
 function initAudio(){
  if(AC)return;AC=new(window.AudioContext||window.webkitAudioContext)();
@@ -502,13 +542,15 @@ function goHome(){
  rockets=[];score=0;combo=0;lives=3;baby=100;mood=0;
  dieterTextUntil=0;babyAwakeUntil=0;slowUntil=0;waveUntil=0;dieterUntil=0;
  pool.forEach(p=>p.alive=false);smoke.forEach(s=>s.alive=false);
+ hideDieterBubble();
  $('hud').style.display='none';$('version').style.display='none';$('msg').style.opacity=0;
  $('time').textContent='60';showStart();
 }
 function showStart(){
- gameVisible=false;
+ gameVisible=false;hideDieterBubble();
  $('hud').style.display='none';$('version').style.display='none';$('msg').style.opacity=0;
  $('overlay').style.background='linear-gradient(180deg,rgba(3,4,12,.18),rgba(3,4,12,.42) 55%,rgba(3,4,12,.88))';
+ $('box').className='box';
  $('box').innerHTML=
  `<div class="logo">NACHT-<br>WACHE</div><div class="sub">EICHSTÄTT • DIE LINIE LEBT</div>
   <div class="warn">👶 DAS BABY DARF NICHT AUFWACHEN!<br>
@@ -528,9 +570,11 @@ function showStart(){
 }
 function showEnd(reason){
  let result=finalScore??score;
- gameVisible=false;
+ gameVisible=false;hideDieterBubble();
  $('hud').style.display='none';$('version').style.display='none';$('msg').style.opacity=0;
- $('overlay').style.background='#05070f';
+ /* Endbild: wieder Burg und Himmel wie beim Start */
+ $('overlay').style.background='linear-gradient(180deg,rgba(3,4,12,.18),rgba(3,4,12,.42) 55%,rgba(3,4,12,.88))';
+ $('box').className='box endBox';
  $('box').innerHTML=
  `<div class="logo" style="font-size:44px">${result}</div>
   <p class="small">${escapeHTML(reason)}<br>Beste Combo: x${finalCombo}</p>
@@ -748,11 +792,12 @@ let babyCanvas=null,babyReady=false,dieterCanvas=null,dieterReady=false;
 loadSprite('baby.jpg',c=>{babyCanvas=c;babyReady=true});
 loadSprite('Dieter.jpg',c=>{dieterCanvas=c;dieterReady=true});
 
+/* BABY TIEFER UND GRÖSSER */
 let cradleAngle=0,cradleVel=0,lastFlash=0,babyBounce=0;
 function drawBaby(t,dt){
- let bx=W/2,rocketStartY=H-84;
- let babyBottom=Math.min(rocketStartY-4,lineY+96);
- let size=Math.max(40,Math.min(92,babyBottom-lineY-12));
+ let bx=W/2;
+ let babyBottom=Math.min(H-46,lineY+124);
+ let size=Math.max(52,Math.min(114,babyBottom-lineY-8));
  let by=babyBottom;
  let slope=(lineAt(bx+26,t)-lineAt(bx-26,t))/52;
  let lineAngle=Math.atan(slope)*0.35;
@@ -763,18 +808,18 @@ function drawBaby(t,dt){
  cradleVel+=accel*(dt||0.016);cradleAngle+=cradleVel*(dt||0.016);
  babyBounce*=Math.pow(.02,dt||0.016);
  let bob,tilt,scale=1;
- if(awake){bob=-Math.abs(Math.sin(t/85))*8;tilt=Math.sin(t/65)*.12;scale=1+Math.sin(t/85)*.04}
- else if(stirring){bob=-Math.abs(Math.sin(t/300))*4;tilt=Math.sin(t/340)*.08}
- else{bob=-vol*5+Math.sin(t/780)*1.5;tilt=Math.sin(t/620)*.035+(noise1(t*.01)-.5)*vol*.07;scale=1+vol*.02}
- bob-=babyBounce*7;
+ if(awake){bob=-Math.abs(Math.sin(t/85))*9;tilt=Math.sin(t/65)*.12;scale=1+Math.sin(t/85)*.04}
+ else if(stirring){bob=-Math.abs(Math.sin(t/300))*5;tilt=Math.sin(t/340)*.08}
+ else{bob=-vol*6+Math.sin(t/780)*2;tilt=Math.sin(t/620)*.035+(noise1(t*.01)-.5)*vol*.07;scale=1+vol*.02}
+ bob-=babyBounce*8;
  x.fillStyle='rgba(0,0,0,.5)';
- x.beginPath();x.ellipse(bx,by+5,size*.42,7,lineAngle,0,7);x.fill();
+ x.beginPath();x.ellipse(bx,by+6,size*.44,8,lineAngle,0,7);x.fill();
  let cy=by-size/2+bob;
  if(vol>.08){
   x.strokeStyle=awake?'rgba(255,51,85,.8)':'rgba(174,231,255,.65)';x.lineCap='round';
   for(let i=0;i<3;i++){
-   let r=size*.42+i*14+vol*18;
-   x.globalAlpha=Math.max(0,vol-.12*i);x.lineWidth=2.2+vol*2.6;
+   let r=size*.44+i*15+vol*19;
+   x.globalAlpha=Math.max(0,vol-.12*i);x.lineWidth=2.4+vol*2.8;
    x.beginPath();x.arc(bx,cy,r,-.75,.75);x.stroke();
    x.beginPath();x.arc(bx,cy,r,Math.PI-.75,Math.PI+.75);x.stroke();
   }
@@ -794,28 +839,28 @@ function drawBaby(t,dt){
  }
  x.restore();
  if(!awake&&!stirring){
-  x.font='900 15px system-ui';
+  x.font='900 16px system-ui';
   for(let i=0;i<3;i++){
    let p=((t/950)+i/3)%1;x.globalAlpha=1-p;
    x.fillStyle=i===2?'#ffd60a':'rgba(190,220,255,.95)';
-   x.fillText(i===2?'♪':'Z',bx+size*.38+p*20,by-size+8-p*34);
+   x.fillText(i===2?'♪':'Z',bx+size*.4+p*20,by-size+8-p*34);
   }
   x.globalAlpha=1;
-  if(vol>.22){x.font='900 11px system-ui';x.fillStyle='rgba(190,220,255,.9)';x.fillText('schnarch',bx+size*.4,by-size+24)}
+  if(vol>.22){x.font='900 12px system-ui';x.fillStyle='rgba(190,220,255,.9)';x.fillText('schnarch',bx+size*.42,by-size+25)}
  }
  if(awake){
   x.fillStyle='#aee7ff';
   for(let i=0;i<7;i++){
    let p=((t/430)+i/7)%1;x.globalAlpha=1-p;
-   x.beginPath();x.ellipse(bx-size*.42+(i%2)*size*.84,cy-8+p*40,2.8,4.8,0,0,7);x.fill();
+   x.beginPath();x.ellipse(bx-size*.44+(i%2)*size*.88,cy-8+p*44,3,5.2,0,0,7);x.fill();
   }
-  x.globalAlpha=1;x.font='900 20px system-ui';x.fillStyle='#ff3355';
-  x.fillText('!',bx+size*.46,by-size+4+Math.sin(t/90)*3);
+  x.globalAlpha=1;x.font='900 22px system-ui';x.fillStyle='#ff3355';
+  x.fillText('!',bx+size*.48,by-size+4+Math.sin(t/90)*3);
  }
  if(stirring){
-  x.font='900 16px system-ui';x.fillStyle='#ffd60a';
+  x.font='900 18px system-ui';x.fillStyle='#ffd60a';
   x.globalAlpha=.65+Math.sin(t/200)*.35;
-  x.fillText('?',bx+size*.44,by-size+6+Math.sin(t/300)*3);x.globalAlpha=1;
+  x.fillText('?',bx+size*.46,by-size+6+Math.sin(t/300)*3);x.globalAlpha=1;
  }
 }
 
@@ -843,15 +888,6 @@ function drawDieter(t){
   x.fillStyle='#fff';x.font='900 14px system-ui';x.textAlign='center';
   x.fillText('Dieter.jpg fehlt',0,-70);x.textAlign='left';
  }
- x.restore();
- x.save();x.globalAlpha=p;x.font='1000 17px system-ui';
- let bw=x.measureText(dieterText).width+28,bh=42;
- let bx=Math.min(W-bw-10,dx+34),by=dy-212;
- x.fillStyle='#fff';x.beginPath();x.roundRect(bx,by,bw,bh,14);x.fill();
- x.beginPath();
- x.moveTo(bx+22,by+bh-2);x.lineTo(dx+24,dy-158);x.lineTo(bx+46,by+bh-2);
- x.closePath();x.fill();
- x.fillStyle='#c4002f';x.textAlign='center';x.fillText(dieterText,bx+bw/2,by+27);x.textAlign='left';
  x.restore();
 }
 function drawRedAlert(t){
@@ -1107,6 +1143,7 @@ function startGame(){
  mood=0;lineY=H*.68;lineVel=0;waveUntil=0;dieterUntil=0;goldOffset=0;
  babyAwakeUntil=0;lastBabyState='sleep';slowUntil=0;dieterTextUntil=0;
  pool.forEach(p=>p.alive=false);smoke.forEach(s=>s.alive=false);
+ hideDieterBubble();
  playing=true;
  endAt=performance.now()+2200+450+2500+60000;
  spawnAt=performance.now()+2200+450+2650;
@@ -1121,6 +1158,8 @@ function startGame(){
   let now=performance.now();
   dieterText='WECK JA DAS BABY NICHT!';
   dieterDuration=2500;dieterTextUntil=now+2500;
+  showDieterBubble(dieterText,2500);
+  dieterVoice(dieterText);
   endAt=now+2500+60000;spawnAt=now+2650;
   setTimeout(()=>{
    if(playing&&session===mySession)showMsg('SCHÜTZE EICHSTÄTT','#ffd60a');
@@ -1132,6 +1171,7 @@ function endGame(reason){
  let mySession=session;
  finalScore=score;finalCombo=bestCombo;
  rockets=[];chainActive=false;
+ hideDieterBubble();
  $('overlay').style.display='none';
  $('hud').style.display='none';$('version').style.display='none';$('msg').style.opacity=0;
  dieterTextUntil=0;babyAwakeUntil=0;slowUntil=0;flash=0;shake=0;
@@ -1192,7 +1232,6 @@ function loop(t){
   else if(fpsAvg>57&&quality<.9)quality=Math.min(.9,quality+.06);
  }
 
- /* Startbild und Endbild: nur Himmel und Burg */
  if(!gameVisible&&!endAnim){
   if(bg)x.drawImage(bg,0,0);
   requestAnimationFrame(loop);
@@ -1209,7 +1248,7 @@ function loop(t){
   if(mood>.55&&t>waveUntil&&Math.random()<dt*.16){
    waveUntil=t+5200;waveAmp=32+Math.random()*24;sCrowd(true);showMsg('LA-OLA!','#aee7ff');
   }
-  if(t<dieterUntil&&t>dieterTextUntil)dieterSchimpft(1800);
+  if(t<dieterUntil&&t>dieterTextUntil&&Math.random()<dt*.35)dieterSchimpft(1800);
   let remain=Math.min(60,Math.max(0,(endAt-performance.now())/1000));
   if(fc%6===0){
    $('time').textContent=Math.ceil(remain);
@@ -1405,7 +1444,7 @@ function restartApp(){
 }
 function applyUpdate(){
  if(fuseRunning)return;
- fuseRunning=true;hideUpdate();
+ fuseRunning=true;hideUpdate();hideDieterBubble();
  let overlay=$('fuseOverlay'),circle=$('fuseCircle'),spark=$('fuseSpark'),count=$('fuseCount');
  overlay.style.display='flex';
  let circumference=527.8,duration=5000,start=performance.now(),lastSecond=6;
@@ -1424,9 +1463,9 @@ function applyUpdate(){
  }
  function frame(now){
   let p=Math.min((now-start)/duration,1);
-  /* Negativ, damit Balken und Funke beide im Uhrzeigersinn laufen */
   circle.style.strokeDashoffset=String(-circumference*p);
-  let angle=-Math.PI/2+p*Math.PI*2,radius=84;
+  /* Flamme gegen den Uhrzeigersinn, passend zum Balken */
+  let angle=-Math.PI/2-p*Math.PI*2,radius=84;
   spark.style.left=(110+Math.cos(angle)*radius)+'px';
   spark.style.top=(110+Math.sin(angle)*radius)+'px';
   spark.style.transform='scale('+(1+Math.sin(now/45)*.22)+') rotate('+(Math.sin(now/60)*18)+'deg)';
@@ -1447,7 +1486,6 @@ function applyUpdate(){
     if(worker)worker.postMessage({type:'SKIP_WAITING'});
     if(reg)await reg.update().catch(()=>{});
    }catch(e){}
-   /* Cache-Busting: neue URL steht nicht im alten Cache */
    setTimeout(restartApp,650);
   },420);
  }
