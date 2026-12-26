@@ -39,10 +39,12 @@ td:last-child{text-align:right;font-weight:900}tr.me{color:#ffd60a}
 </div>
 
 <script>
-const VERSION='1.5.0';
+const VERSION='1.6.0';
 const RELEASES=[
+ ['1.6.0','Rote Linie ist Baby-Lautstärke: Schnarchen zappelt, Schreien schlägt aus, Dieter.jpg mit großem D'],
+ ['1.5.1','Dateiname Dieter.jpg mit großem D korrigiert'],
  ['1.5.0','Heuler, Zeit-Raketen mit Zeitlupe, Raketen wegstoßen, neue Raketen-Animation'],
- ['1.4.1','Dieter-Bild dieter.jpg, Rechteck-Bug beim Blitz behoben, besseres Freistellen'],
+ ['1.4.1','Dieter-Bild, Rechteck-Bug beim Blitz behoben, besseres Freistellen'],
  ['1.4.0','Baby-Bild baby.jpg, Dieter im Fenster, roter Alarm'],
  ['1.3.0','Burg Eichstätt als Nacht-Silhouette, echte Flugphysik mit Schub und RK4'],
  ['1.2.0','Publikumslinie lebt: Stimmung, La-Ola-Welle, Goldband'],
@@ -65,8 +67,63 @@ let mood=0,lineY=0,lineVel=0,waveAmp=0,wavePhase=0,waveUntil=0,dieterUntil=0,gol
 let babyAwakeUntil=0,lastBabyState='sleep',dieterText='',dieterTextUntil=0,slowUntil=0;
 const DIETER_SPRUECHE=['RUHE DA UNTEN!','MEIN DACH!','ICH RUF DIE POLIZEI!','DAS BABY!!','WER WAR DAS?!','SILVESTER IST VORBEI!'];
 
-function lineAt(px,t){return lineY+(t<waveUntil?Math.sin(px/W*Math.PI*2.2-wavePhase)*waveAmp:0)}
+/* BABY-LAUTSTÄRKE: 0 = still, 1 = Schreien */
+function babyVolume(t){
+ if(baby<35){
+  /* Wach: Schreien in Stößen */
+  let cry=Math.pow(Math.abs(Math.sin(t/430)),1.4);
+  return .55+cry*.45;
+ }
+ if(baby<65){
+  /* Unruhig: Wimmern, unregelmäßig */
+  let whimper=Math.pow(Math.abs(Math.sin(t/620+Math.sin(t/1700)*2)),2);
+  return .18+whimper*.42;
+ }
+ /* Schlafend: Schnarch-Zyklus ca. 3,6 Sekunden.
+    Einatmen/Schnarchen laut und rau, Ausatmen fast still. */
+ let phase=(t%3600)/3600;
+ let snore=0;
+ if(phase<.34){
+  /* Schnarchen steigt an, bricht ab */
+  snore=Math.sin(phase/.34*Math.PI);
+  snore=Math.pow(snore,1.6);
+ }else if(phase<.48){
+  snore=.12*(1-(phase-.34)/.14);
+ }
+ return .025+snore*.38;
+}
+/* Rauschen statt Sinus: Wert-Rauschen mit weicher Interpolation */
+function hash1(n){
+ let s=Math.sin(n*127.1)*43758.5453;
+ return s-Math.floor(s);
+}
+function noise1(v){
+ let i=Math.floor(v),f=v-i;
+ let u=f*f*(3-2*f);
+ return hash1(i)*(1-u)+hash1(i+1)*u;
+}
+function babyNoise(px,t){
+ /* Mehrere Oktaven: grobe Zacken + feines Zappeln.
+    Läuft vom Baby in der Mitte nach außen weg. */
+ let dist=Math.abs(px-W/2);
+ let travel=t*.055-dist*.16;
+ let n=
+  (noise1(px*.018+travel*.012)-.5)*1.15+
+  (noise1(px*.055-travel*.03)-.5)*.95+
+  (noise1(px*.16+travel*.09)-.5)*.62+
+  (noise1(px*.42-travel*.22)-.5)*.34;
+ /* In der Mitte am lautesten, am Rand leiser */
+ let falloff=1-Math.min(dist/(W*.62),1)*.55;
+ return n*falloff;
+}
+function lineAt(px,t){
+ let vol=babyVolume(t);
+ let ola=t<waveUntil?Math.sin(px/W*Math.PI*2.2-wavePhase)*waveAmp*.45:0;
+ let amp=2+vol*46;
+ return lineY+ola+babyNoise(px,t)*amp;
+}
 function goldAt(px,t){return lineAt(px,t)-54-goldOffset}
+
 const FX=['#ff3355','#ffd60a','#38b000','#4cc9f0','#c77dff','#f1fa8c'];
 const PPM=14,GRAV=9.81,RHO=1.225;
 function dragK(m,r){return .5*RHO*Math.PI*r*r*.47/m}
@@ -239,7 +296,7 @@ function showStart(){
  `<div class="logo">NACHT-<br>WACHE</div><div class="sub">EICHSTÄTT • DIE LINIE LEBT</div>
   <div class="rules">
    <div class="rule"><b>🚀</b>Direkt treffen = sprengen<br>Daneben = wegstoßen</div>
-   <div class="rule"><b>🌀</b>Heuler drehen durch<br>Zeit-Rakete = +4s</div>
+   <div class="rule"><b>〰️</b>Rote Linie = Baby-Lautstärke<br>Schnarchen zappelt</div>
    <div class="rule"><b>★</b>Goldband treffen<br>= doppelte Punkte</div>
   </div>
   <p class="small">Weck das Baby nicht. Dieter schaut zu.</p>
@@ -293,11 +350,11 @@ function hud(){
  document.getElementById('score').textContent=score;
  document.getElementById('lives').textContent='♥'.repeat(Math.max(lives,0))+'♡'.repeat(Math.max(3-lives,0));
  document.getElementById('babyFill').style.width=Math.max(baby,0)+'%';
- document.getElementById('babyLabel').textContent=baby>65?'BABY SCHLÄFT':baby>35?'BABY WIRD UNRUHIG':'BABY WACH!';
+ document.getElementById('babyLabel').textContent=baby>65?'BABY SCHLÄFT • SCHNARCHT':baby>35?'BABY WIRD UNRUHIG':'BABY WACH • SCHREIT';
 }
 function setMood(d){mood=Math.max(-1,Math.min(1,mood+d))}
 
-/* BILDER FREISTELLEN: Flood-Fill vom Rand */
+/* BILDER FREISTELLEN */
 function loadSprite(src,callback){
  let img=new Image();
  img.onload=()=>{
@@ -327,14 +384,15 @@ function loadSprite(src,callback){
 }
 let babyCanvas=null,babyReady=false,dieterCanvas=null,dieterReady=false;
 loadSprite('baby.jpg',c=>{babyCanvas=c;babyReady=true});
-loadSprite('dieter.jpg',c=>{dieterCanvas=c;dieterReady=true});
+loadSprite('Dieter.jpg',c=>{dieterCanvas=c;dieterReady=true});
 
 let cradleAngle=0,cradleVel=0,lastFlash=0,babyBounce=0;
 function drawBaby(t,dt){
- let bx=W/2,by=lineAt(bx,t)+8;
+ let bx=W/2,by=lineY+8;
  let slope=(lineAt(bx+26,t)-lineAt(bx-26,t))/52;
- let lineAngle=Math.atan(slope)*0.9;
+ let lineAngle=Math.atan(slope)*0.55;
  let awake=baby<35,stirring=!awake&&baby<65;
+ let vol=babyVolume(t);
  let accel=(lineAngle-cradleAngle)*14-cradleVel*1.9;
  if(flash>0.18&&lastFlash<=0.18){cradleVel+=(Math.random()-.5)*1.5;babyBounce=1}
  lastFlash=flash;
@@ -343,17 +401,37 @@ function drawBaby(t,dt){
  let bob,tilt,scale=1;
  if(awake){bob=-Math.abs(Math.sin(t/85))*13;tilt=Math.sin(t/65)*.14;scale=1+Math.sin(t/85)*.045}
  else if(stirring){bob=-Math.abs(Math.sin(t/300))*5;tilt=Math.sin(t/340)*.09}
- else{bob=Math.sin(t/780)*3.2;tilt=Math.sin(t/620)*.045;scale=1+Math.sin(t/780)*.012}
+ else{
+  /* Körper hebt sich mit dem Schnarchen */
+  bob=-vol*7+Math.sin(t/780)*2;
+  tilt=Math.sin(t/620)*.04+(noise1(t*.01)-.5)*vol*.08;
+  scale=1+vol*.025;
+ }
  bob-=babyBounce*10;
  x.fillStyle='rgba(0,0,0,.5)';
  x.beginPath();x.ellipse(bx,by+8,46-bob*.7,9,lineAngle,0,7);x.fill();
+
+ /* Schallwellen vom Baby, Größe = Lautstärke */
+ if(vol>.08){
+  x.strokeStyle=awake?'rgba(255,51,85,.8)':'rgba(174,231,255,.65)';
+  x.lineCap='round';
+  for(let i=0;i<3;i++){
+   let r=34+i*17+vol*22;
+   x.globalAlpha=Math.max(0,vol-.12*i);
+   x.lineWidth=2.5+vol*3;
+   x.beginPath();x.arc(bx,by-52,r,-.75,.75);x.stroke();
+   x.beginPath();x.arc(bx,by-52,r,Math.PI-.75,Math.PI+.75);x.stroke();
+  }
+  x.globalAlpha=1;
+ }
+
  if(!babyReady){
   x.fillStyle='#ffd9b3';x.font='900 15px system-ui';x.textAlign='center';
   x.fillText('baby.jpg fehlt',bx,by-30);x.textAlign='left';return;
  }
  let size=awake?118:108;
  x.save();x.translate(bx,by+bob);x.rotate(cradleAngle+tilt);
- x.scale(scale,scale*(awake?1:1+Math.sin(t/780)*.008));
+ x.scale(scale,scale*(awake?1:1+vol*.02));
  x.drawImage(babyCanvas,-size/2,-size,size,size);
  if(flash>0.04){
   x.save();x.globalAlpha=Math.min(flash*1.5,.55);
@@ -369,6 +447,10 @@ function drawBaby(t,dt){
    x.fillText(i===2?'♪':'Z',bx+34+p*24,by-92-p*42);
   }
   x.globalAlpha=1;
+  if(vol>.22){
+   x.font='900 13px system-ui';x.fillStyle='rgba(190,220,255,.9)';
+   x.fillText('schnarch',bx+38,by-66);
+  }
  }
  if(awake){
   x.fillStyle='#aee7ff';
@@ -408,7 +490,7 @@ function drawDieter(t){
   }
  }else{
   x.fillStyle='#fff';x.font='900 14px system-ui';x.textAlign='center';
-  x.fillText('dieter.jpg fehlt',0,-70);x.textAlign='left';
+  x.fillText('Dieter.jpg fehlt',0,-70);x.textAlign='left';
  }
  x.restore();
  x.save();x.globalAlpha=p;x.font='1000 17px system-ui';
@@ -562,7 +644,7 @@ function explode(r,byPlayer){
  let power=r.type==='dieter'?1.7:r.type==='gold'?1.25:r.type==='heuler'?.75:1;
  sBoom(power);shake=6*power;flash=.24*power;
  let now=performance.now(),px=r.px,py=r.py;
- let myLine=lineAt(px,now),myGold=goldAt(px,now);
+ let myLine=lineY,myGold=goldAt(px,now);
  let inGold=Math.abs(py-myGold)<24,tooLow=py>myLine;
  if(byPlayer){
   combo++;bestCombo=Math.max(bestCombo,combo);
@@ -580,10 +662,7 @@ function explode(r,byPlayer){
    else if(combo===10)showMsg('UNAUFHALTSAM','#ff8fa3');
   }
   score+=pts;sHit(combo);
-  if(r.type==='zeit'){
-   endAt+=4000;slowUntil=now+3000;
-   showMsg('+4 SEKUNDEN','#22d3ee');sZeit();
-  }
+  if(r.type==='zeit'){endAt+=4000;slowUntil=now+3000;showMsg('+4 SEKUNDEN','#22d3ee');sZeit()}
   if(r.type==='heuler'){score+=120;showMsg('HEULER +120','#f1fa8c')}
   if(r.type==='gold'&&lives<3){lives++;showMsg('LEBEN +1','#ffd60a')}
   if(tooLow){
@@ -708,18 +787,37 @@ function loop(t){
   x.beginPath();x.arc(s.x,s.y,s.r,0,7);x.fill()}
  x.globalAlpha=1;x.globalCompositeOperation='source-over';
 
+ let vol=babyVolume(t);
+
+ /* Fläche unter der Lautstärke-Linie */
  x.beginPath();x.moveTo(0,H);
- for(let px=0;px<=W;px+=14)x.lineTo(px,lineAt(px,t));
+ for(let px=0;px<=W;px+=6)x.lineTo(px,lineAt(px,t));
  x.lineTo(W,H);x.closePath();
- x.fillStyle=mood<-.25?'rgba(217,4,41,.20)':'rgba(217,4,41,.11)';x.fill();
+ x.fillStyle=baby<35?'rgba(217,4,41,.26)':vol>.22?'rgba(217,4,41,.18)':'rgba(217,4,41,.10)';
+ x.fill();
+
+ /* Goldband folgt der zappeligen Linie */
  x.beginPath();
- for(let px=0;px<=W;px+=14){let gy=goldAt(px,t);px===0?x.moveTo(px,gy):x.lineTo(px,gy)}
+ for(let px=0;px<=W;px+=6){let gy=goldAt(px,t);px===0?x.moveTo(px,gy):x.lineTo(px,gy)}
  x.strokeStyle='rgba(255,214,10,.85)';x.lineWidth=22;
  x.globalAlpha=.20+Math.sin(t/220)*.07;x.stroke();x.globalAlpha=1;
  x.strokeStyle='#ffd60a';x.lineWidth=2.5;x.setLineDash([3,9]);x.stroke();x.setLineDash([]);
+
+ /* Rote Linie: Baby-Lautstärke, mit Glow je nach Pegel */
  x.beginPath();
- for(let px=0;px<=W;px+=14){let ly=lineAt(px,t);px===0?x.moveTo(px,ly):x.lineTo(px,ly)}
- x.strokeStyle=mood>.3?'#ff8fa3':'#ff3355';x.lineWidth=3.5;x.stroke();
+ for(let px=0;px<=W;px+=4){let ly=lineAt(px,t);px===0?x.moveTo(px,ly):x.lineTo(px,ly)}
+ x.strokeStyle='rgba(255,51,85,.35)';x.lineWidth=7+vol*10;x.lineJoin='round';x.stroke();
+ x.strokeStyle=baby<35?'#ff1744':vol>.22?'#ff3355':'#ff6b81';
+ x.lineWidth=2.6+vol*2.2;x.stroke();
+
+ /* Pegel-Anzeige links */
+ x.fillStyle='rgba(255,255,255,.18)';
+ x.beginPath();x.roundRect(12,lineY-54,8,108,4);x.fill();
+ x.fillStyle=vol>.65?'#ff1744':vol>.3?'#ffd60a':'#2a9d8f';
+ let meterH=108*Math.min(vol,1);
+ x.beginPath();x.roundRect(12,lineY+54-meterH,8,meterH,4);x.fill();
+ x.fillStyle='rgba(255,255,255,.75)';x.font='800 10px system-ui';
+ x.fillText('dB',10,lineY-62);
 
  for(let p of crowd){
   let ola=t<waveUntil?Math.max(0,Math.sin(p.x/W*Math.PI*2.2-wavePhase))*22:0;
@@ -738,7 +836,7 @@ function loop(t){
  }
  if(t<dieterUntil){
   x.fillStyle='#fff';x.font='900 15px system-ui';x.textAlign='center';
-  x.fillText('DIETER SCHIMPFT',W/2,lineAt(W/2,t)+30);x.textAlign='left';
+  x.fillText('DIETER SCHIMPFT',W/2,lineY+34);x.textAlign='left';
  }
  drawBaby(t,dt);
 
