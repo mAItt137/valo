@@ -38,17 +38,18 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 #dieterBubble.show{display:block;animation:dieterPop .18s ease-out}
 @keyframes dieterPop{from{transform:scale(.7) rotate(-5deg);opacity:0}to{transform:scale(1) rotate(-2deg);opacity:1}}
 #version{position:absolute;bottom:calc(64px + env(safe-area-inset-bottom));right:12px;font-size:11px;color:rgba(255,255,255,.55);pointer-events:auto;padding:8px;display:none;z-index:12}
-#overlay{position:absolute;inset:0;display:flex;align-items:flex-start;justify-content:center;background:linear-gradient(180deg,rgba(3,4,12,.18),rgba(3,4,12,.42) 55%,rgba(3,4,12,.88));text-align:center;overflow:auto;padding:calc(76px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom));z-index:10}
-.box{width:100%;max-width:440px;margin:auto}
-.endBox{background:rgba(5,7,15,.72);border:1px solid rgba(255,214,10,.35);border-radius:22px;padding:20px 16px;backdrop-filter:blur(4px);box-shadow:0 18px 50px rgba(0,0,0,.55)}
-.logo{font-size:54px;font-weight:1000;line-height:.95;background:linear-gradient(180deg,#fff,#ffd60a 55%,#ff7b00);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 20px rgba(255,150,0,.5)) drop-shadow(0 3px 10px rgba(0,0,0,.85))}
-.sub{color:#ffd60a;font-weight:900;letter-spacing:3px;margin:8px 0 14px;text-shadow:0 2px 12px #000}
-button{background:linear-gradient(180deg,#ff3355,#c4002f);color:#fff;border:none;border-radius:999px;padding:17px 34px;font-size:21px;font-weight:1000;box-shadow:0 8px 30px rgba(217,4,41,.55)}
-input{width:100%;padding:13px;border-radius:12px;border:1px solid #33407c;background:#0d1226;color:#fff;font-size:17px;text-align:center;margin:10px 0}
-table{width:100%;border-collapse:collapse;margin:10px 0;font-size:15px;background:rgba(5,7,15,.55);border-radius:14px}
-td{padding:7px 8px;border-bottom:1px solid rgba(38,48,92,.8);text-align:left}
+#overlay{position:absolute;inset:0;display:flex;align-items:flex-start;justify-content:center;background:linear-gradient(180deg,rgba(3,4,12,.18),rgba(3,4,12,.42) 55%,rgba(3,4,12,.88));text-align:center;overflow:hidden;padding:calc(34px + env(safe-area-inset-top)) 18px calc(12px + env(safe-area-inset-bottom));z-index:10}
+.box{width:100%;max-width:440px;margin:0 auto}
+.endBox{background:rgba(5,7,15,.72);border:1px solid rgba(255,214,10,.35);border-radius:22px;padding:16px 14px;backdrop-filter:blur(4px);box-shadow:0 18px 50px rgba(0,0,0,.55);max-height:100%;overflow:auto}
+.logo{font-size:42px;font-weight:1000;line-height:.92;background:linear-gradient(180deg,#fff,#ffd60a 55%,#ff7b00);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 20px rgba(255,150,0,.5)) drop-shadow(0 3px 10px rgba(0,0,0,.85))}
+.scoreLogo{font-size:clamp(30px,11vw,48px);letter-spacing:1px;white-space:nowrap}
+.sub{color:#ffd60a;font-weight:900;letter-spacing:2px;margin:5px 0 8px;text-shadow:0 2px 12px #000;font-size:14px}
+button{background:linear-gradient(180deg,#ff3355,#c4002f);color:#fff;border:none;border-radius:999px;padding:13px 30px;font-size:19px;font-weight:1000;box-shadow:0 8px 30px rgba(217,4,41,.55)}
+input{width:100%;padding:11px;border-radius:12px;border:1px solid #33407c;background:#0d1226;color:#fff;font-size:16px;text-align:center;margin:8px 0}
+table{width:100%;border-collapse:collapse;margin:6px 0;font-size:13px;background:rgba(5,7,15,.55);border-radius:12px}
+td{padding:4px 7px;border-bottom:1px solid rgba(38,48,92,.8);text-align:left}
 td:last-child{text-align:right;font-weight:900}tr.me{color:#ffd60a}
-.small{color:#c7d2fe;font-size:13px}
+.small{color:#c7d2fe;font-size:12px}
 #splash{position:absolute;inset:0;z-index:30;overflow:hidden;background:#03040c;transition:opacity .45s}
 #splash img{width:100%;height:100%;object-fit:cover;animation:burgZoom 2.6s ease-out forwards}
 #splash .shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(3,4,12,.15),rgba(3,4,12,.25) 45%,rgba(3,4,12,.92))}
@@ -58,19 +59,19 @@ td:last-child{text-align:right;font-weight:900}tr.me{color:#ffd60a}
 #fuseBox{position:relative;width:220px;height:220px;margin:auto}
 #fuseSpark{position:absolute;width:34px;height:34px;margin:-17px 0 0 -17px;font-size:30px;line-height:34px;filter:drop-shadow(0 0 14px #ffb703)}
 #fuseCount{font-size:54px;font-weight:1000;color:#ffd60a;margin-top:8px}
-.warn{background:linear-gradient(180deg,rgba(217,4,41,.34),rgba(120,0,25,.4));border:1px solid #ff3355;border-radius:16px;padding:12px;margin:12px 0;color:#ffe3e8;font-weight:900;line-height:1.35}
-.omikuji{background:linear-gradient(180deg,rgba(255,248,220,.96),rgba(255,228,181,.94));color:#7f1d1d;border:2px solid #dc2626;border-radius:16px;padding:12px;margin:12px 0;font-weight:900;box-shadow:0 10px 30px rgba(0,0,0,.35)}
-.howto{text-align:left;background:rgba(18,24,56,.96);border:1px solid #33407c;border-radius:16px;padding:14px;margin:12px 0;color:#dbe4ff;font-size:14px;line-height:1.55}
+.warn{background:linear-gradient(180deg,rgba(217,4,41,.34),rgba(120,0,25,.4));border:1px solid #ff3355;border-radius:14px;padding:8px 10px;margin:7px 0;color:#ffe3e8;font-weight:900;line-height:1.25;font-size:14px}
+.omikuji{background:linear-gradient(180deg,rgba(255,248,220,.96),rgba(255,228,181,.94));color:#7f1d1d;border:2px solid #dc2626;border-radius:14px;padding:8px 10px;margin:7px 0;font-weight:900;box-shadow:0 10px 30px rgba(0,0,0,.35);font-size:14px;line-height:1.25}
+.howto{text-align:left;background:rgba(18,24,56,.96);border:1px solid #33407c;border-radius:14px;padding:11px;margin:8px 0;color:#dbe4ff;font-size:13px;line-height:1.45;max-height:32dvh;overflow:auto}
 .howto b{color:#ffd60a}
 @media (orientation:landscape){
   #wrap{width:min(100vw,980px)}#hud{padding-top:calc(8px + env(safe-area-inset-top))}
   #top{font-size:17px}#baby{height:10px;margin-top:5px}#babyLabel,#windLabel{font-size:11px}
   #msg{bottom:calc(92px + env(safe-area-inset-bottom));font-size:23px}
-  #dieterBubble{top:16%;font-size:17px}.logo{font-size:42px}
+  #dieterBubble{top:16%;font-size:17px}.logo{font-size:34px}
   #midnightTime{font-size:48px}#midnightText{font-size:20px}#controls button{width:42px;height:42px}
-  #overlay{padding-top:calc(36px + env(safe-area-inset-top))}
+  #overlay{padding-top:calc(14px + env(safe-area-inset-top))}
 }
-@media (max-height:620px){.logo{font-size:38px}.warn{padding:9px;font-size:14px}button{padding:13px 26px;font-size:18px}table{font-size:13px}}
+@media (max-height:700px){.logo{font-size:36px}.omikuji,.warn{font-size:13px;padding:7px 9px}button{padding:11px 24px;font-size:17px}table{font-size:12px}td{padding:3px 6px}}
 </style></head><body><div id="wrap">
 <canvas id="c"></canvas>
 <div id="hud">
@@ -109,10 +110,11 @@ td:last-child{text-align:right;font-weight:900}tr.me{color:#ffd60a}
 </div>
 
 <script>
-const VERSION='1.18.0';
+const VERSION='1.18.3';
 const GAME_URL=new URL('./',window.location.href).href;
 const $=id=>document.getElementById(id);
 function escapeHTML(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function formatScore(n){return Number(n).toLocaleString('de-DE')}
 const JP_DICT={
  '花火':'Hanabi = Feuerwerk, wörtlich Feuer-Blume','花火大会':'Hanabi Taikai = großes Feuerwerksfest',
  'おみくじ':'Omikuji = Glückszettel am Schrein','大吉':'Daikichi = großes Glück','吉':'Kichi = Glück',
@@ -165,17 +167,18 @@ function howHTML(){
  return `<div class="howto">
  <b>🎯 Ziel:</b> 60 Sekunden Eichstätt schützen.<br>
  <b>🌦️ Wetter:</b> Kommt zufällig, nicht oft. Raketen kommen immer über die Linie.<br>
- <b>🌧️ Regen:</b> Frühzündung möglich. <b>🌫️ Nebel:</b> Schlechte Sicht.<br>
- <b>❄️ Schnee:</b> Trägere Flugbahn. <b>💨 Wind:</b> Böen und statische Ladung.<br>
+ <b>🌧️ Regen:</b> Frühzündung. <b>🌫️ Nebel:</b> Schlechte Sicht.<br>
+ <b>❄️ Schnee:</b> Trägere Flugbahn. <b>💨 Wind:</b> Böen und Statik.<br>
  <b>♨️ Thermik:</b> Warme Luft hebt Raketen. <b>🧊 Kaltluft:</b> Raketen sacken ab.<br>
- <b>🔥 Risiko:</b> Knapp über der Linie x2, PERFEKT x3.<br>
- Japanische Wörter antippen = Übersetzung.</div>`;
+ <b>💤 Blindgänger:</b> Langsame Loopings, antippen zum Zünden.<br>
+ <b>🔥 Risiko:</b> Knapp über der Linie x2, PERFEKT x3.</div>`;
 }
 function releaseHTML(){
  if(!showReleases)return '';
- return `<div class="howto"><b>1.18.0</b> Alle Wetter geprüft, Zufallswetter, Thermik, Kaltluft, Statik<br>
- <b>1.17.2</b> Regen-Balance, Update-Balken, Footer<br>
- <b>1.17.1</b> Startfehler behoben</div>`;
+ return `<div class="howto"><b>1.18.3</b> Gesamt-Spielezähler aller Geräte<br>
+ <b>1.18.2</b> Score passt, Start ohne Scrollen, Urkunde getrennt<br>
+ <b>1.18.1</b> Güteklasse, Raketenanzahl, Blindgänger-Loopings<br>
+ <b>1.18.0</b> Zufallswetter, Thermik, Kaltluft, Statik</div>`;
 }
 let introTimer=null;
 function showBurgIntro(done){
@@ -207,8 +210,8 @@ async function installApp(){
  showStart();
 }
 function installHTML(){
- if(isInstalled())return `<div style="margin-top:10px;color:#2a9d8f;font-weight:900">✓ Als App installiert</div>`;
- return `<div style="margin-top:10px"><button onclick="installApp()" style="background:linear-gradient(180deg,#22d3ee,#0369a1);font-size:16px;padding:13px 24px">📲 Als App installieren</button>
+ if(isInstalled())return `<div style="margin-top:7px;color:#2a9d8f;font-weight:900;font-size:13px">✓ Als App installiert</div>`;
+ return `<div style="margin-top:7px"><button onclick="installApp()" style="background:linear-gradient(180deg,#22d3ee,#0369a1);font-size:14px;padding:10px 18px">📲 Als App installieren</button>
  ${installMsg?`<p class="small">${installMsg}</p>`:''}</div>`;
 }
 const cv=$('c'),x=cv.getContext('2d',{alpha:false});
@@ -369,7 +372,7 @@ function togglePause(){
  else{let d=performance.now()-pauseAt;endAt+=d;spawnAt+=d;dieterTextUntil+=d;babyAwakeUntil+=d;slowUntil+=d;focusUntil+=d;waveUntil+=d;dieterUntil+=d;weatherUntil+=d;paused=false;$('pauseBtn').textContent='⏸'}
 }
 let stats=null;
-function resetStats(){stats={exploded:0,deflected:0,gold:0,heuler:0,zeit:0,watch:0,super:0,boeller:0,blind:0,leise:0,warimono:0,kamuro:0,senrin:0,perfekt:0,crashes:0,babyMin:100}}
+function resetStats(){stats={spawned:0,exploded:0,deflected:0,gold:0,heuler:0,zeit:0,watch:0,super:0,boeller:0,blind:0,leise:0,warimono:0,kamuro:0,senrin:0,perfekt:0,crashes:0,babyMin:100}}
 resetStats();
 document.addEventListener('visibilitychange',()=>{
  if(!playing||paused)return;
@@ -573,11 +576,22 @@ function sHit(n){if(!AC)return;const notes=[523,587,659,784,880,1046,1174],t=AC.
  g.gain.setValueAtTime(.11,t);g.gain.exponentialRampToValueAtTime(.001,t+.3);
  o.connect(g);out(g,.3);o.start(t);o.stop(t+.32)}
 function getBoard(){try{return JSON.parse(localStorage.getItem('nachtwache_board')||'[]')}catch(e){return[]}}
+function getGamesPlayed(){
+ return Math.max(0,parseInt(localStorage.getItem('nachtwache_games')||'0',10)||0);
+}
+function addGamePlayed(){
+ let games=getGamesPlayed()+1;
+ localStorage.setItem('nachtwache_games',String(games));
+ return games;
+}
 const BOARD_TOPIC='nachtwache/eichstaett/valo/v1/device/';
 const BOARD_BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
 let deviceId=localStorage.getItem('nachtwache_device');
 if(!deviceId){deviceId='d'+Math.random().toString(36).slice(2,10)+Date.now().toString(36);localStorage.setItem('nachtwache_device',deviceId)}
-let remoteBoards={},mqttClients=[];
+let remoteBoards={},remoteGames={},mqttClients=[];
+function totalGamesAll(){
+ return getGamesPlayed()+Object.values(remoteGames).reduce((sum,n)=>sum+(Number(n)||0),0);
+}
 function cleanEntry(e){
  let name=String(e?.name||'').trim().slice(0,14),score=Math.floor(Number(e?.score)||0),combo=Math.floor(Number(e?.combo)||0);
  if(!name||score<=0||score>200000||combo<0||combo>200)return null;
@@ -591,14 +605,23 @@ function mergedBoard(){
  });
  return Object.values(byName).sort((a,b)=>b.score-a.score).slice(0,10);
 }
-function boardHTML(me=-1){
- let b=mergedBoard();
- if(!b.length)return '<p class="small">Noch keine Nachtwache eingetragen.</p>';
- return '<table>'+b.map((e,i)=>`<tr class="${e.score===me?'me':''}"><td>${i+1}. ${escapeHTML(e.name)}</td><td>${jp(rankFor(e.score).split(' ')[0])}</td><td>x${e.combo}</td><td>${e.score}</td></tr>`).join('')+'</table><p class="small">Gemeinsame Bestenliste • '+jp('段位')+'</p>';
+function boardHTML(me=-1,limit=10){
+ let b=mergedBoard().slice(0,limit);
+ if(!b.length)return '<p class="small">Noch keine Nachtwache eingetragen.</p><p class="small">🎮 '+formatScore(totalGamesAll())+' Spiele gesamt</p>';
+ return '<table>'+
+  b.map((e,i)=>`<tr class="${e.score===me?'me':''}"><td>${i+1}. ${escapeHTML(e.name)}</td><td>${jp(rankFor(e.score).split(' ')[0])}</td><td>x${e.combo}</td><td>${formatScore(e.score)}</td></tr>`).join('')+
+  '</table><p class="small" style="margin:2px 0">Gemeinsame Bestenliste • '+jp('段位')+' • 🎮 '+formatScore(totalGamesAll())+' Spiele gesamt</p>';
 }
 function publishBoard(){
- let payload=JSON.stringify({deviceId,updated:Date.now(),entries:getBoard().map(cleanEntry).filter(Boolean).slice(0,5)});
- mqttClients.forEach(c=>{if(c.connected)c.publish(BOARD_TOPIC+deviceId,payload,{qos:1,retain:true})});
+ let payload=JSON.stringify({
+  deviceId,
+  updated:Date.now(),
+  games:getGamesPlayed(),
+  entries:getBoard().map(cleanEntry).filter(Boolean).slice(0,5)
+ });
+ mqttClients.forEach(c=>{
+  if(c.connected)c.publish(BOARD_TOPIC+deviceId,payload,{qos:1,retain:true});
+ });
 }
 function refreshBoardUI(){
  if(playing||$('overlay').style.display==='none')return;
@@ -616,17 +639,21 @@ function initBoard(){
     try{
      let data=JSON.parse(message.toString()),id=topic.slice(BOARD_TOPIC.length);
      if(!id||id===deviceId)return;
-     if(Array.isArray(data.entries)){remoteBoards[id]=data.entries;refreshBoardUI()}
+     if(Number.isFinite(Number(data.games))){
+      remoteGames[id]=Math.max(0,Math.min(Math.floor(Number(data.games)),100000));
+     }
+     if(Array.isArray(data.entries))remoteBoards[id]=data.entries;
+     refreshBoardUI();
     }catch(e){}
    });
    client.on('error',()=>{});mqttClients.push(client);
   }catch(e){}
  });
 }
-function certificateButton(){return `<div style="margin-top:12px"><button onclick="shareCertificate()" style="background:linear-gradient(180deg,#25d366,#128c4a);font-size:18px;padding:15px 28px">📲 Urkunde per WhatsApp</button></div>`}
-function endButtons(){return `<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px">
- <button onclick="startGame()" style="font-size:18px;padding:15px 28px">↻ Nochmal</button>
- <button onclick="goHome()" style="background:linear-gradient(180deg,#33407c,#1c2450);font-size:18px;padding:15px 28px">⌂ Start</button></div>`}
+function certificateButton(){return `<div style="margin-top:10px"><button onclick="shareCertificate()" style="background:linear-gradient(180deg,#25d366,#128c4a);font-size:16px;padding:12px 24px">📲 Urkunde per WhatsApp</button></div>`}
+function endButtons(){return `<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:12px">
+ <button onclick="startGame()" style="font-size:16px;padding:12px 24px">↻ Nochmal</button>
+ <button onclick="goHome()" style="background:linear-gradient(180deg,#33407c,#1c2450);font-size:16px;padding:12px 24px">⌂ Start</button></div>`}
 function goHome(){
  session++;playing=false;paused=false;gameVisible=false;endAnim=null;finalScore=null;
  rockets=[];score=0;combo=0;lives=3;baby=100;mood=0;
@@ -644,14 +671,15 @@ function showStart(){
  $('box').innerHTML=`<div class="logo">NACHT-<br>WACHE</div>
  <div class="sub">EICHSTÄTT • ${jp('花火')} ${jp('花火大会')}</div>
  <div class="omikuji">⛩️ ${jp('おみくじ')} ${jp(jpWord)} • ${romaji}<br>
- <span style="font-size:13px">${text}</span><br>
- <span style="font-size:12px">Japanische Wörter antippen = Übersetzung</span></div>
- <div class="warn">👶 DAS BABY DARF NICHT AUFWACHEN!<br><span style="font-size:13px">Wetter kommt zufällig. Thermik und Kaltluft verändern die Flugbahn.</span></div>
- ${boardHTML()}
- <button onclick="startGame()" style="margin-top:8px">SCHICHT STARTEN</button>
- <div style="margin-top:10px"><button onclick="toggleHow()" style="background:linear-gradient(180deg,#33407c,#1c2450);font-size:16px;padding:13px 24px">❓ HowTo ${showHow?'▲':'▼'}</button></div>
- ${howHTML()}${installHTML()}
- <div style="margin-top:10px"><button onclick="toggleReleases()" style="background:none;box-shadow:none;color:#dbe4ff;font-size:14px;padding:8px">Version ${VERSION} ${showReleases?'▲':'▼'}</button>${releaseHTML()}</div>`;
+ <span style="font-size:12px">${text}</span></div>
+ <div class="warn">👶 DAS BABY DARF NICHT AUFWACHEN!</div>
+ ${boardHTML(-1,5)}
+ <button onclick="startGame()" style="margin-top:5px">SCHICHT STARTEN</button>
+ <div style="margin-top:7px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+  <button onclick="toggleHow()" style="background:linear-gradient(180deg,#33407c,#1c2450);font-size:14px;padding:10px 18px">❓ HowTo ${showHow?'▲':'▼'}</button>
+  <button onclick="toggleReleases()" style="background:rgba(18,24,56,.85);font-size:14px;padding:10px 18px">Version ${VERSION} ${showReleases?'▲':'▼'}</button>
+ </div>
+ ${howHTML()}${installHTML()}${releaseHTML()}`;
  $('overlay').style.display='flex';
 }
 function showEnd(reason){
@@ -659,9 +687,10 @@ function showEnd(reason){
  gameVisible=false;hideDieterBubble();
  $('hud').style.display='none';$('controls').style.display='none';$('version').style.display='none';$('msg').style.opacity=0;
  $('box').className='box endBox';
- $('box').innerHTML=`<div class="logo" style="font-size:44px">${result}</div>
- <div style="font-weight:1000;color:#ffd60a;font-size:20px">${rankHTML(result)}</div>
- <p class="small">${escapeHTML(reason)}<br>Combo x${finalCombo} • Perfekt ${stats.perfekt} • ${jp('おみくじ')} ${jp(omikuji()[0])}<br>
+ $('box').innerHTML=`<div style="color:#ffb7d5;font-weight:1000;letter-spacing:4px">花火</div>
+ <div class="logo scoreLogo">${formatScore(result)}</div>
+ <div style="font-weight:1000;color:#ffd60a;font-size:18px">${rankHTML(result)}</div>
+ <p class="small">${escapeHTML(reason)}<br>Combo x${finalCombo} • Perfekt ${stats.perfekt} • Raketen ${stats.spawned}<br>
  ${jp('割物')} ${stats.warimono} • ${jp('冠')} ${stats.kamuro} • ${jp('千輪')} ${stats.senrin}</p>
  <input id="name" maxlength="14" placeholder="Dein Name" value="${escapeHTML(localStorage.getItem('zisch_name')||'')}">
  <button onclick="saveScore()">EINTRAGEN</button>
@@ -674,9 +703,19 @@ function saveScore(){
  let b=getBoard();b.push({name,score:result,combo:finalCombo,ts:Date.now()});
  b.sort((a,b)=>b.score-a.score);b=b.slice(0,5);
  localStorage.setItem('nachtwache_board',JSON.stringify(b));publishBoard();
- $('box').innerHTML=`<div class="logo" style="font-size:44px">${result}</div>
+ $('box').innerHTML=`<div style="color:#ffb7d5;font-weight:1000;letter-spacing:4px">花火</div>
+ <div class="logo scoreLogo">${formatScore(result)}</div>
  <div style="font-weight:1000;color:#ffd60a">${rankHTML(result)}</div>
  ${boardHTML(result)}${certificateButton()}${endButtons()}`;
+}
+function fireworkQuality(){
+ let perRocket=stats.spawned?score/stats.spawned:0;
+ let qualityScore=perRocket+stats.perfekt*18+stats.gold*10+bestCombo*22;
+ if(qualityScore>=2600)return {klasse:'F4',label:'尺玉 PROFI-FEUERWERK',note:'Großfeuerwerk, nur für Meister'};
+ if(qualityScore>=1900)return {klasse:'F3',label:'花火大会 FESTIVAL-KLASSE',note:'Großes Stadtfeuerwerk'};
+ if(qualityScore>=1250)return {klasse:'F2',label:'割物 SILVESTER-KLASSE',note:'Klassisches Silvesterfeuerwerk'};
+ if(qualityScore>=650)return {klasse:'F1',label:'小花 KLEINFEUERWERK',note:'Klein, aber fein'};
+ return {klasse:'F0',label:'見習い ÜBUNGS-KLASSE',note:'Noch üben, Nachtwache'};
 }
 function makeCertificate(){
  let result=finalScore??score;
@@ -706,6 +745,7 @@ function makeCertificate(){
  for(let i=0;i<seedText.length;i++)seed=(seed*31+seedText.charCodeAt(i))>>>0;
  const fact=FACTS[seed%FACTS.length];
  const certNo='NW-'+String(seed%100000).padStart(5,'0');
+ const quality=fireworkQuality();
  let c=document.createElement('canvas');c.width=1240;c.height=1754;
  let g=c.getContext('2d');const W=c.width,H=c.height;
  let sky=g.createLinearGradient(0,0,0,H);
@@ -794,31 +834,42 @@ function makeCertificate(){
  g.fillStyle='#374151';g.font='700 30px system-ui';
  g.fillText('おみくじ '+omiWord+' • '+omiRomaji,W/2,1052);
  g.save();g.shadowColor='rgba(184,134,11,.55)';g.shadowBlur=28;
- let medal=g.createRadialGradient(W/2-35,1160,10,W/2,1192,110);
+ let medal=g.createRadialGradient(W/2-35,1138,10,W/2,1170,110);
  medal.addColorStop(0,'#fff7cc');medal.addColorStop(.55,'#ffd60a');medal.addColorStop(1,'#b8860b');
- g.fillStyle=medal;g.beginPath();g.arc(W/2,1192,92,0,7);g.fill();g.restore();
- g.strokeStyle='#92400e';g.lineWidth=5;g.beginPath();g.arc(W/2,1192,92,0,7);g.stroke();
- g.strokeStyle='rgba(146,64,14,.55)';g.lineWidth=2;g.beginPath();g.arc(W/2,1192,77,0,7);g.stroke();
- g.fillStyle='#111827';g.font='1000 '+(result>9999?58:72)+'px system-ui';
- g.fillText(result,W/2,1212);
- g.font='900 22px system-ui';g.fillStyle='#7c2d12';g.fillText('PUNKTE',W/2,1246);
+ g.fillStyle=medal;g.beginPath();g.arc(W/2,1170,88,0,7);g.fill();g.restore();
+ g.strokeStyle='#c4002f';g.lineWidth=7;g.beginPath();g.arc(W/2,1170,88,0,7);g.stroke();
+ g.strokeStyle='rgba(146,64,14,.55)';g.lineWidth=2;g.beginPath();g.arc(W/2,1170,74,0,7);g.stroke();
+ g.fillStyle='#c4002f';g.font='900 24px system-ui';
+ g.fillText('花火',W/2,1128);
+ let scoreText=formatScore(result);
+ let scoreSize=62;
+ g.font='1000 '+scoreSize+'px system-ui';
+ while(g.measureText(scoreText).width>132&&scoreSize>28){
+  scoreSize-=2;
+  g.font='1000 '+scoreSize+'px system-ui';
+ }
+ g.fillStyle='#111827';
+ g.fillText(scoreText,W/2,1170+scoreSize*.36);
+ g.font='900 20px system-ui';g.fillStyle='#7c2d12';
+ g.fillText('PUNKTE • 点',W/2,1226);
  const kpis=[
   ['Combo','x'+finalCombo],['Perfekt',stats.perfekt],
+  ['🚀 Raketen gesamt',stats.spawned],['🎆 Gezündet',stats.exploded],
   ['割物 Warimono',stats.warimono],['冠 Kamuro',stats.kamuro],
-  ['千輪 Senrin',stats.senrin],['Goldband',stats.gold],
-  ['Leise-Raketen',stats.leise],
-  ['Baby',stats.babyMin>65?'durchgeschlafen':stats.babyMin>35?'unruhig':'aufgewacht']
+  ['千輪 Senrin',stats.senrin],['Goldband',stats.gold]
  ];
  kpis.forEach(([label,value],i)=>{
-  let bx=180+(i%2)*455,by=1320+Math.floor(i/2)*54;
-  g.fillStyle='rgba(255,255,255,.55)';rr(bx,by,425,44,14);g.fill();
+  let bx=180+(i%2)*455,by=1300+Math.floor(i/2)*48;
+  g.fillStyle='rgba(255,255,255,.55)';rr(bx,by,425,40,14);g.fill();
   g.strokeStyle='rgba(184,134,11,.45)';g.lineWidth=2;g.stroke();
-  g.textAlign='left';g.fillStyle='#6b7280';g.font='700 25px system-ui';
-  g.fillText(label,bx+20,by+31);
-  g.textAlign='right';g.fillStyle='#111827';g.font='900 28px system-ui';
-  g.fillText(String(value),bx+405,by+32);
+  g.textAlign='left';g.fillStyle='#6b7280';g.font='700 24px system-ui';
+  g.fillText(label,bx+20,by+28);
+  g.textAlign='right';g.fillStyle='#111827';g.font='900 27px system-ui';
+  g.fillText(String(value),bx+405,by+29);
  });
  g.textAlign='center';
+ g.fillStyle='#7c2d12';g.font='900 26px system-ui';
+ g.fillText(quality.label+' • '+quality.note,W/2,1282);
  g.fillStyle='rgba(17,24,39,.82)';rr(150,1505,W-300,104,20);g.fill();
  g.strokeStyle='rgba(255,214,10,.65)';g.lineWidth=2;g.stroke();
  g.fillStyle='#ffd60a';g.font='900 25px system-ui';
@@ -839,24 +890,25 @@ function makeCertificate(){
  g.fillText('🎆 '+new Date().toLocaleDateString('de-DE')+' • Urkunde '+certNo+' • Version '+VERSION,W/2,1654);
  g.fillStyle='#aee7ff';g.font='700 24px system-ui';
  g.fillText(GAME_URL.replace(/^https?:\/\//,''),W/2,1684);
- g.save();g.translate(955,1192);g.rotate(.16);
+ g.save();g.translate(955,1170);g.rotate(.16);
  g.fillStyle='#c4002f';rr(-62,-62,124,124,18);g.fill();
  g.strokeStyle='rgba(255,255,255,.85)';g.lineWidth=4;rr(-48,-48,96,96,12);g.stroke();
  g.fillStyle='#fff';g.font='1000 58px system-ui';g.fillText('夜',0,8);
  g.font='900 25px system-ui';g.fillText('守',0,42);g.restore();
- g.save();g.translate(285,1192);g.rotate(-.14);
- g.fillStyle='rgba(17,24,39,.88)';g.beginPath();g.arc(0,0,66,0,7);g.fill();
- g.strokeStyle='#ffd60a';g.lineWidth=4;g.beginPath();g.arc(0,0,66,0,7);g.stroke();
- g.fillStyle='#ffd60a';g.font='1000 25px system-ui';g.fillText('DIETER',0,-8);
- g.fillStyle='#fff';g.font='900 22px system-ui';
- g.fillText(stats.babyMin>35?'GENEHMT':'SAUER',0,28);g.restore();
+ g.save();g.translate(285,1170);g.rotate(-.14);
+ g.fillStyle='rgba(17,24,39,.92)';g.beginPath();g.arc(0,0,72,0,7);g.fill();
+ g.strokeStyle='#ffd60a';g.lineWidth=4;g.beginPath();g.arc(0,0,72,0,7);g.stroke();
+ g.fillStyle='#ffd60a';g.font='1000 34px system-ui';g.fillText(quality.klasse,0,-12);
+ g.fillStyle='#fff';g.font='900 19px system-ui';g.fillText('GÜTEKLASSE',0,18);
+ g.fillStyle='#aee7ff';g.font='800 17px system-ui';g.fillText(stats.spawned+' Raketen',0,44);
+ g.restore();
  return c;
 }
 async function shareCertificate(){
  let result=finalScore??score,canvas=makeCertificate();
  let blob=await new Promise(r=>canvas.toBlob(r,'image/png'));if(!blob)return;
  let file=new File([blob],'nachtwache-urkunde.png',{type:'image/png'});
- let text=`🏆 Nachtwache Eichstätt: ${result} Punkte, ${rankFor(result)}.\n🎆 ${GAME_URL}`;
+ let text=`🏆 Nachtwache Eichstätt: ${formatScore(result)} Punkte, ${rankFor(result)}.\n🎆 ${GAME_URL}`;
  if(navigator.canShare&&navigator.canShare({files:[file]})){
   try{await navigator.share({files:[file],title:'Nachtwache Urkunde',text});return}catch(e){if(e.name==='AbortError')return}
  }
@@ -894,7 +946,7 @@ function comboMult(){return Math.min(4,1+Math.floor(combo/5))}
 function hud(){
  checkBabyAwake();
  if(stats)stats.babyMin=Math.min(stats.babyMin,Math.max(baby,0));
- $('score').textContent=score;
+ $('score').textContent=formatScore(score);
  $('lives').textContent='♥'.repeat(Math.max(lives,0))+'♡'.repeat(Math.max(3-lives,0));
  $('babyFill').style.width=Math.max(baby,0)+'%';
  $('babyLabel').textContent=baby>65?'BABY SCHLÄFT • SCHNARCHT':baby>35?'BABY WIRD UNRUHIG':'BABY WACH • SCHREIT';
@@ -1097,6 +1149,7 @@ function drawRedAlert(t){
   x.shadowBlur=0;x.textAlign='left'}
 }
 function spawnRocket(forcedType){
+ stats.spawned++;
  let elapsed=elapsedGame,roll=Math.random(),type=forcedType||'normal';
  if(!forcedType){
   if(elapsed>20&&roll<.014&&!rockets.some(r=>r.type==='super'))type='super';
@@ -1115,20 +1168,21 @@ function spawnRocket(forcedType){
  let dryMass=type==='dieter'?.62:type==='super'?.46:type==='boeller'?.38:type==='watch'?.34:type==='heuler'?.08:.22+Math.random()*.22;
  let fuel=dryMass*(type==='heuler'?.85:.42);
  let radius=type==='dieter'||type==='super'||type==='boeller'?.048:type==='heuler'?.019:.031;
- let burnTime=type==='heuler'?1.05+Math.random()*.3:type==='watch'?.78:.50+Math.random()*.16;
+ let burnTime=type==='blind'?1.7:type==='heuler'?1.05+Math.random()*.3:type==='watch'?.78:.50+Math.random()*.16;
  let speedBoost=1+elapsed/60*.32;
  let badWeather=['rain','fog','snow'].includes(weather.id);
  let weak=badWeather?1:Math.random()<.12?.88+Math.random()*.08:1;
- let thrustFactor=type==='heuler'?55:type==='boeller'?42:type==='zeit'||type==='watch'||type==='leise'?34:34+elapsed*.20;
+ let thrustFactor=type==='heuler'?55:type==='blind'?29:type==='boeller'?42:type==='zeit'||type==='watch'||type==='leise'?34:34+elapsed*.20;
  let thrust=(dryMass+fuel)*thrustFactor*speedBoost*weak;
  rockets.push({
   x:(30+Math.random()*(W-60))/PPM,y:(H-(H<520?58:84))/PPM,
-  vx:(Math.random()-.5)*(type==='heuler'?5.2:2.8),vy:-(2.2+Math.random()*1.5)*speedBoost,
-  angle:(Math.random()-.5)*.18,angVel:0,spin:0,
+  vx:(Math.random()-.5)*(type==='blind'?1.2:type==='heuler'?5.2:2.8),
+  vy:-(type==='blind'?1.15:2.2+Math.random()*1.5)*speedBoost,
+  angle:(Math.random()-.5)*.18,angVel:0,spin:0,loopDir:Math.random()<.5?-1:1,
   dryMass,fuel,radius,cd:type==='heuler'?.30:.46,burnTime,thrust,burn:0,weak,
   type,hp:type==='dieter'?3:type==='watch'?2:1,deflectCd:0,seed:Math.random()*100,fuse:0,
   c:type==='gold'||type==='kamuro'?'#ffd60a':type==='zeit'?'#22d3ee':type==='heuler'?'#f1fa8c':type==='watch'?'#67e8f9':type==='super'?'#ff8fa3':type==='boeller'?'#ff6b00':type==='blind'?'#9ca3af':type==='leise'?'#b8f1cc':type==='senrin'?'#ffb7d5':type==='warimono'?'#ffffff':FX[Math.floor(Math.random()*6)],
-  r:type==='super'?18:type==='dieter'||type==='boeller'?17:type==='senrin'?16:type==='kamuro'||type==='warimono'?15:type==='watch'?13:type==='heuler'?8:12,
+  r:type==='super'?18:type==='dieter'||type==='boeller'?17:type==='blind'?16:type==='senrin'?16:type==='kamuro'||type==='warimono'?15:type==='watch'?13:type==='heuler'?8:12,
   age:0,px:0,py:0
  });
  if(type==='heuler')sHeuler();
@@ -1172,6 +1226,13 @@ function accel(r,vx,vy,angle,burn){
 function stepRocket(r,dt){
  if(r.deflectCd>0)r.deflectCd-=dt;
  if(r.fuse>0)r.fuse-=dt;
+ if(r.type==='blind'){
+  r.angle+=r.loopDir*dt*2.15;
+  r.vx*=Math.pow(.62,dt);
+  r.vy*=Math.pow(.72,dt);
+  let speed=Math.hypot(r.vx,r.vy);
+  if(speed>7){r.vx*=7/speed;r.vy*=7/speed}
+ }
  if(r.type==='heuler'&&r.burn<r.burnTime){r.angle+=Math.sin(r.age*22+r.seed)*2.6*dt;r.spin+=dt*28}
  if(r.type==='watch')r.angle+=Math.sin(r.age*3+r.seed)*.35*dt;
  if(weather.id==='wind')r.angVel+=(Math.sin(r.age*7+r.seed)*.55)*dt;
@@ -1184,10 +1245,12 @@ function stepRocket(r,dt){
   r.vx+=h/6*(k1.ax+2*k2.ax+2*k3.ax+k4.ax);
   r.vy+=h/6*(k1.ay+2*k2.ay+2*k3.ay+k4.ay);
   r.x+=r.vx*h;r.y+=r.vy*h;r.burn+=h;
-  let diff=Math.atan2(r.vx,-r.vy)-r.angle;
-  while(diff>Math.PI)diff-=2*Math.PI;while(diff<-Math.PI)diff+=2*Math.PI;
-  r.angVel+=(diff*(r.type==='heuler'?5:22)-r.angVel*4.2)*h;
-  r.angle+=r.angVel*h;
+  if(r.type!=='blind'){
+   let diff=Math.atan2(r.vx,-r.vy)-r.angle;
+   while(diff>Math.PI)diff-=2*Math.PI;while(diff<-Math.PI)diff+=2*Math.PI;
+   r.angVel+=(diff*(r.type==='heuler'?5:22)-r.angVel*4.2)*h;
+   r.angle+=r.angVel*h;
+  }
  }
  r.age+=dt;
 }
@@ -1378,6 +1441,7 @@ function startGame(){
 }
 function endGame(reason){
  if(!playing)return;playing=false;paused=false;
+ addGamePlayed();publishBoard();
  let my=session;finalScore=score;finalCombo=bestCombo;rockets=[];chainActive=false;
  dieterTextUntil=0;hideDieterBubble();
  $('midnight').style.display='none';$('overlay').style.display='none';
@@ -1398,7 +1462,7 @@ cv.addEventListener('pointerdown',e=>{
  let rect=cv.getBoundingClientRect(),px=e.clientX-rect.left,py=e.clientY-rect.top;
  let best=null,bestD=92;
  for(let r of rockets){let d=Math.hypot(r.px-px,r.py-py);if(d<bestD){bestD=d;best=r}}
- if(best&&bestD<42){
+ if(best&&bestD<(best.type==='blind'?58:42)){
   if(best.type==='blind'&&best.fuse<=0){
    best.fuse=(weather.id==='rain'||weather.id==='fog')?1.25:.75;
    showMsg(best.fuse>1?'💧 FEUCHTE ZÜNDSCHNUR...':'💤 BLINDGÄNGER ZÜNDET...','#d1d5db');sHit(1);
@@ -1489,15 +1553,10 @@ function loop(t){
  x.globalCompositeOperation='screen';
  for(let s of smoke){
   if(!s.alive)continue;
-  s.y-=.3;
-  s.x+=wind*.7;
-  s.r+=.45;
+  s.y-=.3;s.x+=wind*.7;s.r+=.45;
   if(--s.life<=0){s.alive=false;continue}
-  x.globalAlpha=s.life/430;
-  x.fillStyle=s.c;
-  x.beginPath();
-  x.arc(s.x,s.y,s.r,0,7);
-  x.fill();
+  x.globalAlpha=s.life/430;x.fillStyle=s.c;
+  x.beginPath();x.arc(s.x,s.y,s.r,0,7);x.fill();
  }
  x.globalAlpha=1;x.globalCompositeOperation='source-over';
  let vol=babyVolume(t);computeLinePoints(t,vol);
