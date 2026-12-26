@@ -39,43 +39,48 @@ jobs:
       - name: Dieter Sprüche erzeugen
         run: |
           cat > phrases.txt <<'EOF'
-          ruhe|Ruhe da unten!
-          dach|Mein Dach!
-          polizei|Ich ruf die Polizei!
-          baby|Das Baby!
-          wer|Wer war das?!
-          silvester|Silvester ist vorbei!
-          fenster|Meine Fenster!
-          knapp|Das war knapp!
+          ruhe|Ruhe... da unten!
+          dach|Mein Dach! Ja, spinnt ihr denn?
+          polizei|Ich ruf jetzt die Polizei!
+          baby|Das Baby! Mensch!
+          wer|Wer war das denn?!
+          silvester|Silvester ist vorbei, Leute!
+          fenster|Meine Fenster! Na toll!
+          knapp|Das war knapp, verdammt!
           gesehen|Ich hab alles gesehen!
-          ordnungsamt|Ordnungsamt!
-          auto|Mein Auto!
-          zahlt|Wer zahlt das?!
-          bischof|Da fliegt der Bischof aus dem Bett!
-          willibaldsburg|Die Willibaldsburg wackelt!
-          altmuehl|In der Altmühl landen die!
+          ordnungsamt|Ordnungsamt! Aber sofort!
+          auto|Mein Auto! Das gibt's doch nicht!
+          zahlt|Und wer zahlt das jetzt?!
+          bischof|Da fliegt ja der Bischof aus dem Bett!
+          willibaldsburg|Die Willibaldsburg wackelt schon!
+          altmuehl|In der Altmühl landen die noch!
           dom|Der Dom glockt schon von allein!
           residenzplatz|Am Residenzplatz ist kein Platz mehr!
-          uni|Die Uni hat Ferien, Ruhe!
+          uni|Die Uni hat Ferien... Ruhe!
           katze|Meine Katze sitzt im Beichtstuhl!
           dollnstein|Das hört man bis nach Dollnstein!
           mortuarium|Der Mortuarium-Geist ist wach!
           burglicht|Auf der Burg geht das Licht an!
           altmuehlkocht|Die Altmühl kocht bald!
           landrat|Ich meld das dem Landrat!
-          weck|Weck ja das Baby nicht!
-          gut|Ok, das war gut!
+          weck|Weck ja das Baby nicht, hörst du?
+          gut|Ok... das war gut!
           EOF
 
           while IFS='|' read -r name text; do
             echo "Erzeuge $name: $text"
+
             echo "$text" | piper \
               --model voices/de_DE-thorsten-medium.onnx \
+              --length-scale 1.08 \
+              --noise-scale 0.72 \
+              --noise-w 0.85 \
+              --sentence-silence 0.18 \
               --output_file "dieter/$name.wav"
 
             ffmpeg -y -i "dieter/$name.wav" \
-              -af "asetrate=22050*0.78,aresample=44100,atempo=1.08,volume=1.6" \
-              -codec:a libmp3lame -q:a 4 \
+              -af "highpass=f=70,lowpass=f=7600,equalizer=f=180:width_type=o:width=1.2:g=3,equalizer=f=3200:width_type=o:width=1.4:g=-2,acompressor=threshold=-18dB:ratio=3:attack=8:release=180,aecho=0.8:0.55:45:0.16,volume=1.45" \
+              -codec:a libmp3lame -q:a 3 \
               "dieter/$name.mp3"
 
             rm "dieter/$name.wav"
@@ -84,7 +89,7 @@ jobs:
       - name: Baby-Schrei erzeugen
         run: |
           cat > make_baby.py <<'PY'
-          import math, wave, struct, random
+          import math, wave, struct
 
           sample_rate = 44100
           duration = 2.3
@@ -131,10 +136,12 @@ jobs:
           PY
 
           python make_baby.py
+
           ffmpeg -y -i baby-schrei.wav \
             -af "volume=1.5" \
             -codec:a libmp3lame -q:a 4 \
             baby-schrei.mp3
+
           rm baby-schrei.wav make_baby.py
 
       - name: Audiodateien committen
@@ -145,6 +152,6 @@ jobs:
           if git diff --cached --quiet; then
             echo "Keine Änderungen"
           else
-            git commit -m "Dieter Stimme und Baby-Schrei erzeugt [skip ci]"
+            git commit -m "Dieter Stimme menschlicher erzeugt [skip ci]"
             git push
           fi
