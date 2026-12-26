@@ -38,10 +38,10 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 #dieterBubble.show{display:block;animation:dieterPop .18s ease-out}
 @keyframes dieterPop{from{transform:scale(.7) rotate(-5deg);opacity:0}to{transform:scale(1) rotate(-2deg);opacity:1}}
 #version{position:absolute;bottom:calc(64px + env(safe-area-inset-bottom));right:12px;font-size:11px;color:rgba(255,255,255,.55);pointer-events:auto;padding:8px;display:none;z-index:12}
-#overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,rgba(3,4,12,.18),rgba(3,4,12,.42) 55%,rgba(3,4,12,.88));text-align:center;overflow:auto;padding:calc(24px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom));z-index:10}
-.box{width:100%;max-width:440px}
+#overlay{position:absolute;inset:0;display:flex;align-items:flex-start;justify-content:center;background:linear-gradient(180deg,rgba(3,4,12,.18),rgba(3,4,12,.42) 55%,rgba(3,4,12,.88));text-align:center;overflow:auto;padding:calc(76px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom));z-index:10}
+.box{width:100%;max-width:440px;margin:auto}
 .endBox{background:rgba(5,7,15,.72);border:1px solid rgba(255,214,10,.35);border-radius:22px;padding:20px 16px;backdrop-filter:blur(4px);box-shadow:0 18px 50px rgba(0,0,0,.55)}
-.logo{font-size:54px;font-weight:1000;line-height:.95;background:linear-gradient(180deg,#fff,#ffd60a 55%,#ff7b00);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 20px rgba(255,150,0,.5))}
+.logo{font-size:54px;font-weight:1000;line-height:.95;background:linear-gradient(180deg,#fff,#ffd60a 55%,#ff7b00);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 20px rgba(255,150,0,.5)) drop-shadow(0 3px 10px rgba(0,0,0,.85))}
 .sub{color:#ffd60a;font-weight:900;letter-spacing:3px;margin:8px 0 14px;text-shadow:0 2px 12px #000}
 button{background:linear-gradient(180deg,#ff3355,#c4002f);color:#fff;border:none;border-radius:999px;padding:17px 34px;font-size:21px;font-weight:1000;box-shadow:0 8px 30px rgba(217,4,41,.55)}
 input{width:100%;padding:13px;border-radius:12px;border:1px solid #33407c;background:#0d1226;color:#fff;font-size:17px;text-align:center;margin:10px 0}
@@ -68,6 +68,7 @@ td:last-child{text-align:right;font-weight:900}tr.me{color:#ffd60a}
   #msg{bottom:calc(92px + env(safe-area-inset-bottom));font-size:23px}
   #dieterBubble{top:16%;font-size:17px}.logo{font-size:42px}
   #midnightTime{font-size:48px}#midnightText{font-size:20px}#controls button{width:42px;height:42px}
+  #overlay{padding-top:calc(36px + env(safe-area-inset-top))}
 }
 @media (max-height:620px){.logo{font-size:38px}.warn{padding:9px;font-size:14px}button{padding:13px 26px;font-size:18px}table{font-size:13px}}
 </style></head><body><div id="wrap">
@@ -95,7 +96,7 @@ td:last-child{text-align:right;font-weight:900}tr.me{color:#ffd60a}
  <div id="fuseBox">
   <svg width="220" height="220" viewBox="0 0 220 220">
    <circle cx="110" cy="110" r="84" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="7"/>
-   <circle id="fuseCircle" cx="110" cy="110" r="84" fill="none" stroke="#ffb703" stroke-width="7" stroke-linecap="round" stroke-dasharray="527.8" stroke-dashoffset="527.8" transform="rotate(-90 110 110)"/>
+   <circle id="fuseCircle" cx="110" cy="110" r="84" fill="none" stroke="#ffb703" stroke-width="7" stroke-linecap="round" stroke-dasharray="527.8" stroke-dashoffset="0" transform="rotate(-90 110 110)"/>
    <text x="110" y="126" text-anchor="middle" font-size="54">🚀</text>
   </svg><div id="fuseSpark">🔥</div>
  </div>
@@ -108,7 +109,7 @@ td:last-child{text-align:right;font-weight:900}tr.me{color:#ffd60a}
 </div>
 
 <script>
-const VERSION='1.17.1';
+const VERSION='1.18.0';
 const GAME_URL=new URL('./',window.location.href).href;
 const $=id=>document.getElementById(id);
 function escapeHTML(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -119,13 +120,10 @@ const JP_DICT={
  '凶':'Kyo = Unglück, aber nur heute','段位':'Dan-i = Rangstufe','花火名人':'Hanabi Meijin = Feuerwerks-Meister',
  '八段':'Hachidan = 8. Dan','六段':'Rokudan = 6. Dan','四段':'Yondan = 4. Dan','二段':'Nidan = 2. Dan',
  '初段':'Shodan = 1. Dan','一級':'Ikkyu = 1. Kyu','見習い':'Minarai = Lehrling',
- '太鼓':'Taiko = japanische Trommel','桜':'Sakura = Kirschblüte','桜吹雪':'Sakura Fubuki = Kirschblüten-Schneesturm',
- '集中':'Shuchu = Konzentration, Fokus','割物':'Warimono = kugelförmige Feuerwerksbombe',
- '冠':'Kamuro = goldene Weide','千輪':'Senrin = tausend Ringe','枝垂れ':'Shidare = herabhängende Weide',
- '仕掛け':'Shikake = Boden-Feuerwerk','尺玉':'Shakudama = riesige Feuerwerkskugel',
+ '太鼓':'Taiko = japanische Trommel','桜':'Sakura = Kirschblüte','集中':'Shuchu = Konzentration, Fokus',
+ '割物':'Warimono = kugelförmige Feuerwerksbombe','冠':'Kamuro = goldene Weide','千輪':'Senrin = tausend Ringe',
  'たまや':'Tamaya! = traditioneller Ruf beim Feuerwerk','かぎや':'Kagiya! = traditioneller Ruf beim Feuerwerk',
- '夜空':'Yozora = Nachthimmel','夏祭り':'Natsumatsuri = Sommerfest',
- '雨':'Ame = Regen','雪':'Yuki = Schnee','霧':'Kiri = Nebel','風':'Kaze = Wind'
+ '夜空':'Yozora = Nachthimmel','雨':'Ame = Regen','雪':'Yuki = Schnee','霧':'Kiri = Nebel','風':'Kaze = Wind'
 };
 function jp(word){return `<span class="jp" data-jp="${word}">${word}</span>`}
 let jpTipTimer=null;
@@ -139,12 +137,12 @@ document.addEventListener('click',e=>{
 function omikuji(){
  const d=new Date(),seed=d.getFullYear()*372+(d.getMonth()+1)*31+d.getDate();
  const list=[
-  ['大吉','DAIKICHI','Heute fliegt alles ins Goldband. PERFEKT gibt +10% Punkte.',1.10],
-  ['吉','KICHI','Guter Wind über der Altmühl. Combo läuft leichter.',1.05],
+  ['大吉','DAIKICHI','Heute fliegt alles ins Goldband.',1.10],
+  ['吉','KICHI','Guter Wind über der Altmühl.',1.05],
   ['中吉','CHUKICHI','Dieter grantelt, aber das Baby schläft tief.',1.03],
   ['小吉','SHOKICHI','Kleine Raketen, große Ehre.',1.00],
-  ['末吉','SUEKICHI','Vorsicht am roten Strich. Risiko wird belohnt.',1.00],
-  ['凶','KYO','Heute ist Böller-Wetter. Bleib ruhig, Nachtwache.',1.00]
+  ['末吉','SUEKICHI','Vorsicht am roten Strich.',1.00],
+  ['凶','KYO','Heute ist Böller-Wetter. Bleib ruhig.',1.00]
  ];
  return list[seed%list.length];
 }
@@ -158,10 +156,7 @@ function rankFor(score){
  if(score>=5000)return '一級 1. KYU';
  return '見習い LEHRLING';
 }
-function rankHTML(score){
- const parts=rankFor(score).split(' ');
- return jp(parts[0])+' '+parts.slice(1).join(' ');
-}
+function rankHTML(score){const p=rankFor(score).split(' ');return jp(p[0])+' '+p.slice(1).join(' ')}
 let showHow=false,showReleases=false;
 function toggleHow(){showHow=!showHow;showStart()}
 function toggleReleases(){showReleases=!showReleases;showStart()}
@@ -169,24 +164,18 @@ function howHTML(){
  if(!showHow)return '';
  return `<div class="howto">
  <b>🎯 Ziel:</b> 60 Sekunden Eichstätt schützen.<br>
- <b>👶 Baby:</b> Explosionen unter der roten Linie wecken es.<br>
- <b>🚀 Physik:</b> Gewicht, Treibstoff, Schub, Luftwiderstand und Wind. Viele Raketen fallen zurück.<br>
- <b>🌧️ ${jp('雨')} Regen:</b> Weniger Schub, Frühzündungen.<br>
- <b>🌫️ ${jp('霧')} Nebel:</b> Schlechte Sicht.<br>
- <b>❄️ ${jp('雪')} Schnee:</b> Mehr Widerstand, schlechte Sicht.<br>
- <b>💨 ${jp('風')} Wind:</b> Böen drücken Raketen weg.<br>
+ <b>🌦️ Wetter:</b> Kommt zufällig, nicht oft. Raketen kommen immer über die Linie.<br>
+ <b>🌧️ Regen:</b> Frühzündung möglich. <b>🌫️ Nebel:</b> Schlechte Sicht.<br>
+ <b>❄️ Schnee:</b> Trägere Flugbahn. <b>💨 Wind:</b> Böen und statische Ladung.<br>
+ <b>♨️ Thermik:</b> Warme Luft hebt Raketen. <b>🧊 Kaltluft:</b> Raketen sacken ab.<br>
  <b>🔥 Risiko:</b> Knapp über der Linie x2, PERFEKT x3.<br>
- <b>${jp('割物')} / ${jp('冠')} / ${jp('千輪')}:</b> Japanische Feuerwerkstypen.<br>
- Japanische Wörter antippen = Übersetzung.
- </div>`;
+ Japanische Wörter antippen = Übersetzung.</div>`;
 }
 function releaseHTML(){
  if(!showReleases)return '';
- return `<div class="howto"><b>1.17.1</b> Startfehler behoben<br>
- <b>1.17.0</b> Wetter, Physik, zurückfallende Raketen<br>
- <b>1.16.1</b> Kunstwerk-Urkunde A4<br>
- <b>1.16.0</b> ${jp('割物')}, ${jp('冠')}, ${jp('千輪')}<br>
- <b>1.15.0</b> ${jp('おみくじ')}, ${jp('段位')}, ${jp('太鼓')}</div>`;
+ return `<div class="howto"><b>1.18.0</b> Alle Wetter geprüft, Zufallswetter, Thermik, Kaltluft, Statik<br>
+ <b>1.17.2</b> Regen-Balance, Update-Balken, Footer<br>
+ <b>1.17.1</b> Startfehler behoben</div>`;
 }
 let introTimer=null;
 function showBurgIntro(done){
@@ -238,20 +227,36 @@ const WEATHERS=[
  {id:'fog',label:'🌫️ Nebel',jp:'霧'},
  {id:'snow',label:'❄️ Schneetreiben',jp:'雪'}
 ];
-let weather=WEATHERS[0],weatherUntil=0,weatherIndex=0;
-function setWeather(next){
+let weather=WEATHERS[0],weatherUntil=0;
+let thermals=[],coldPockets=[];
+function makeAirZones(){
+ thermals=[];coldPockets=[];
+ for(let i=0;i<2;i++)thermals.push({x:.18+Math.random()*.64,w:.10+Math.random()*.08,strength:2.2+Math.random()*1.6,ph:Math.random()*6.28});
+ coldPockets.push({x:.15+Math.random()*.7,y:.30+Math.random()*.28,r:.13+Math.random()*.07,strength:1.4+Math.random()});
+}
+function scheduleWeather(first){
+ weatherUntil=performance.now()+(first?12000+Math.random()*8000:14000+Math.random()*12000);
+}
+function setWeather(next,announce=true){
  weather=next;
- weatherUntil=performance.now()+11000+Math.random()*5000;
- if(weather.id==='wind')windTarget=(Math.random()<.5?-1:1)*(2.2+Math.random()*1.6);
- else if(weather.id==='rain')windTarget=(Math.random()-.5)*1.4;
- else if(weather.id==='snow')windTarget=(Math.random()-.5)*2.0;
- else windTarget=(Math.random()-.5)*1.0;
- if(playing&&gameVisible)showMsg(weather.label+' '+weather.jp,'#aee7ff');
+ if(weather.id==='wind')windTarget=(Math.random()<.5?-1:1)*(2.0+Math.random()*1.4);
+ else if(weather.id==='rain')windTarget=(Math.random()-.5)*1.2;
+ else if(weather.id==='snow')windTarget=(Math.random()-.5)*1.8;
+ else if(weather.id==='fog')windTarget=(Math.random()-.5)*.5;
+ else windTarget=(Math.random()-.5)*.9;
+ makeAirZones();
+ if(announce&&playing&&gameVisible)showMsg(weather.label+' '+weather.jp,'#aee7ff');
  hud();
 }
-function nextWeather(){
- weatherIndex=(weatherIndex+1+Math.floor(Math.random()*2))%WEATHERS.length;
- setWeather(WEATHERS[weatherIndex]);
+function randomWeather(){
+ let roll=Math.random(),next;
+ if(roll<.34)next=WEATHERS[0];
+ else{
+  let options=WEATHERS.slice(1).filter(w=>w.id!==weather.id);
+  next=options[Math.floor(Math.random()*options.length)];
+ }
+ setWeather(next);
+ scheduleWeather(false);
 }
 const PHRASE_DATA=[
 ['ruhe','RUHE DA UNTEN!'],['dach','MEIN DACH!'],['polizei','ICH RUF DIE POLIZEI!'],['baby','DAS BABY!!'],
@@ -350,6 +355,8 @@ function dieterVoice(text){
  });
 }
 function dieterSchimpft(duration=2200,forcedText){
+ if(!playing&&!forcedText)return;
+ if(!forcedText&&performance.now()<dieterTextUntil)return;
  let s=forcedText?DIETER_SPRUECHE.find(v=>v.text===forcedText)||{text:forcedText}:nextDieterSpruch();
  if(forcedText)usedDieter.add(s.text);
  dieterDuration=Math.max(duration,Math.min(4200,s.text.length*82));
@@ -639,7 +646,7 @@ function showStart(){
  <div class="omikuji">⛩️ ${jp('おみくじ')} ${jp(jpWord)} • ${romaji}<br>
  <span style="font-size:13px">${text}</span><br>
  <span style="font-size:12px">Japanische Wörter antippen = Übersetzung</span></div>
- <div class="warn">👶 DAS BABY DARF NICHT AUFWACHEN!<br><span style="font-size:13px">Wetter, Wind und zurückfallende Raketen machen es schwerer.</span></div>
+ <div class="warn">👶 DAS BABY DARF NICHT AUFWACHEN!<br><span style="font-size:13px">Wetter kommt zufällig. Thermik und Kaltluft verändern die Flugbahn.</span></div>
  ${boardHTML()}
  <button onclick="startGame()" style="margin-top:8px">SCHICHT STARTEN</button>
  <div style="margin-top:10px"><button onclick="toggleHow()" style="background:linear-gradient(180deg,#33407c,#1c2450);font-size:16px;padding:13px 24px">❓ HowTo ${showHow?'▲':'▼'}</button></div>
@@ -812,10 +819,10 @@ function makeCertificate(){
   g.fillText(String(value),bx+405,by+32);
  });
  g.textAlign='center';
- g.fillStyle='rgba(17,24,39,.82)';rr(150,1555,W-300,112,20);g.fill();
+ g.fillStyle='rgba(17,24,39,.82)';rr(150,1505,W-300,104,20);g.fill();
  g.strokeStyle='rgba(255,214,10,.65)';g.lineWidth=2;g.stroke();
  g.fillStyle='#ffd60a';g.font='900 25px system-ui';
- g.fillText('🏰 EICHSTÄTT-WISSEN',W/2,1590);
+ g.fillText('🏰 EICHSTÄTT-WISSEN',W/2,1540);
  g.fillStyle='#ffffff';g.font='600 27px Georgia, serif';
  const words=fact.split(' ');let line='',lines=[];
  words.forEach(word=>{
@@ -824,11 +831,14 @@ function makeCertificate(){
   else line=test;
  });
  if(line)lines.push(line);
- lines.slice(0,2).forEach((l,i)=>g.fillText(l,W/2,1624+i*30));
- g.fillStyle='rgba(255,255,255,.92)';g.font='800 27px system-ui';
- g.fillText('🎆 '+new Date().toLocaleDateString('de-DE')+' • Urkunde '+certNo+' • Version '+VERSION,W/2,1698);
- g.fillStyle='#aee7ff';g.font='700 25px system-ui';
- g.fillText(GAME_URL.replace(/^https?:\/\//,''),W/2,1730);
+ lines.slice(0,2).forEach((l,i)=>g.fillText(l,W/2,1574+i*30));
+ g.fillStyle='rgba(5,8,22,.86)';
+ rr(250,1622,W-500,78,20);g.fill();
+ g.strokeStyle='rgba(255,214,10,.75)';g.lineWidth=2;g.stroke();
+ g.fillStyle='#ffffff';g.font='800 26px system-ui';
+ g.fillText('🎆 '+new Date().toLocaleDateString('de-DE')+' • Urkunde '+certNo+' • Version '+VERSION,W/2,1654);
+ g.fillStyle='#aee7ff';g.font='700 24px system-ui';
+ g.fillText(GAME_URL.replace(/^https?:\/\//,''),W/2,1684);
  g.save();g.translate(955,1192);g.rotate(.16);
  g.fillStyle='#c4002f';rr(-62,-62,124,124,18);g.fill();
  g.strokeStyle='rgba(255,255,255,.85)';g.lineWidth=4;rr(-48,-48,96,96,12);g.stroke();
@@ -993,6 +1003,30 @@ function drawRings(dt){
   x.beginPath();x.arc(r.x,r.y,r.r,0,7);x.stroke();x.restore();
  }
 }
+function drawAirZones(t){
+ x.save();
+ thermals.forEach(z=>{
+  let cx=z.x*W,w=z.w*W;
+  let g=x.createLinearGradient(cx-w,0,cx+w,0);
+  g.addColorStop(0,'rgba(255,183,3,0)');
+  g.addColorStop(.5,'rgba(255,183,3,.10)');
+  g.addColorStop(1,'rgba(255,183,3,0)');
+  x.fillStyle=g;x.fillRect(cx-w,H*.18,w*2,H*.62);
+  x.strokeStyle='rgba(255,214,10,.35)';x.lineWidth=2;x.lineCap='round';
+  for(let i=0;i<3;i++){
+   let yy=H*.78-((t*.05+i*90+z.ph*40)%(H*.52));
+   x.beginPath();x.moveTo(cx-12,yy);x.quadraticCurveTo(cx,yy-16,cx+12,yy);x.stroke();
+  }
+ });
+ coldPockets.forEach(z=>{
+  let cx=z.x*W,cy=z.y*H,r=z.r*Math.max(W,H);
+  let g=x.createRadialGradient(cx,cy,5,cx,cy,r);
+  g.addColorStop(0,'rgba(125,211,252,.20)');
+  g.addColorStop(1,'rgba(125,211,252,0)');
+  x.fillStyle=g;x.beginPath();x.arc(cx,cy,r,0,7);x.fill();
+ });
+ x.restore();
+}
 function drawWeather(t,dt){
  if(weather.id==='rain'){
   x.save();x.strokeStyle='rgba(174,231,255,.55)';x.lineWidth=1.6;x.lineCap='round';
@@ -1018,7 +1052,7 @@ function drawWeather(t,dt){
  }
  if(weather.id==='fog'||weather.id==='snow'){
   x.save();
-  let alpha=weather.id==='fog'?.34:.16;
+  let alpha=weather.id==='fog'?.30:.14;
   for(let i=0;i<5;i++){
    let y=H*(.18+i*.16)+Math.sin(t/1800+i)*16;
    let g=x.createLinearGradient(0,y-70,0,y+70);
@@ -1081,16 +1115,17 @@ function spawnRocket(forcedType){
  let dryMass=type==='dieter'?.62:type==='super'?.46:type==='boeller'?.38:type==='watch'?.34:type==='heuler'?.08:.22+Math.random()*.22;
  let fuel=dryMass*(type==='heuler'?.85:.42);
  let radius=type==='dieter'||type==='super'||type==='boeller'?.048:type==='heuler'?.019:.031;
- let burnTime=type==='heuler'?1.0+Math.random()*.3:type==='watch'?.72:.42+Math.random()*.16;
+ let burnTime=type==='heuler'?1.05+Math.random()*.3:type==='watch'?.78:.50+Math.random()*.16;
  let speedBoost=1+elapsed/60*.32;
- let weak=Math.random()<.24?.68+Math.random()*.12:1;
- let wet=weather.id==='rain'?.82:weather.id==='snow'?.9:1;
- let thrust=(dryMass+fuel)*(type==='heuler'?52:type==='zeit'||type==='watch'||type==='leise'?24:type==='boeller'?38:29+elapsed*.18)*speedBoost*weak*wet;
+ let badWeather=['rain','fog','snow'].includes(weather.id);
+ let weak=badWeather?1:Math.random()<.12?.88+Math.random()*.08:1;
+ let thrustFactor=type==='heuler'?55:type==='boeller'?42:type==='zeit'||type==='watch'||type==='leise'?34:34+elapsed*.20;
+ let thrust=(dryMass+fuel)*thrustFactor*speedBoost*weak;
  rockets.push({
   x:(30+Math.random()*(W-60))/PPM,y:(H-(H<520?58:84))/PPM,
-  vx:(Math.random()-.5)*(type==='heuler'?5.2:2.8),vy:-(1.8+Math.random()*1.6)*speedBoost,
-  angle:(Math.random()-.5)*.20,angVel:0,spin:0,
-  dryMass,fuel,radius,cd:type==='heuler'?.30:.48,burnTime,thrust,burn:0,weak,
+  vx:(Math.random()-.5)*(type==='heuler'?5.2:2.8),vy:-(2.2+Math.random()*1.5)*speedBoost,
+  angle:(Math.random()-.5)*.18,angVel:0,spin:0,
+  dryMass,fuel,radius,cd:type==='heuler'?.30:.46,burnTime,thrust,burn:0,weak,
   type,hp:type==='dieter'?3:type==='watch'?2:1,deflectCd:0,seed:Math.random()*100,fuse:0,
   c:type==='gold'||type==='kamuro'?'#ffd60a':type==='zeit'?'#22d3ee':type==='heuler'?'#f1fa8c':type==='watch'?'#67e8f9':type==='super'?'#ff8fa3':type==='boeller'?'#ff6b00':type==='blind'?'#9ca3af':type==='leise'?'#b8f1cc':type==='senrin'?'#ffb7d5':type==='warimono'?'#ffffff':FX[Math.floor(Math.random()*6)],
   r:type==='super'?18:type==='dieter'||type==='boeller'?17:type==='senrin'?16:type==='kamuro'||type==='warimono'?15:type==='watch'?13:type==='heuler'?8:12,
@@ -1110,14 +1145,23 @@ function spawnRocket(forcedType){
 function accel(r,vx,vy,angle,burn){
  let fuelLeft=Math.max(r.fuel*(1-burn/r.burnTime),0);
  let mass=r.dryMass+fuelLeft;
- let windMs=wind*3.2;
+ let windMs=wind*3.0;
  let rvx=vx-windMs,rvy=vy;
  let v=Math.hypot(rvx,rvy);
  let area=Math.PI*r.radius*r.radius;
- let weatherDrag=weather.id==='snow'?1.45:weather.id==='rain'?1.22:weather.id==='fog'?1.08:1;
+ let weatherDrag=weather.id==='snow'?1.15:weather.id==='rain'?1.05:weather.id==='fog'?1.03:1;
  let drag=.5*RHO*v*r.cd*area/mass*weatherDrag;
  let ax=-drag*rvx;
  let ay=GRAV-drag*rvy;
+ let px=r.x*PPM,py=r.y*PPM;
+ thermals.forEach(z=>{
+  let d=Math.abs(px-z.x*W)/(z.w*W);
+  if(d<1&&py>H*.16&&py<H*.84)ay-=z.strength*(1-d);
+ });
+ coldPockets.forEach(z=>{
+  let d=Math.hypot(px-z.x*W,py-z.y*H)/(z.r*Math.max(W,H));
+  if(d<1)ay+=z.strength*(1-d);
+ });
  if(burn<r.burnTime){
   let aT=r.thrust/mass;
   ax+=Math.sin(angle)*aT;
@@ -1160,8 +1204,8 @@ function drawRocket(r,t){
   x.beginPath();x.moveTo(px,py);x.lineTo(px-42,py+120);x.lineTo(px+42,py+120);x.closePath();x.fill();x.restore();
  }
  x.save();
- if(weather.id==='fog')x.globalAlpha=.62;
- if(weather.id==='snow')x.globalAlpha=.82;
+ if(weather.id==='fog')x.globalAlpha=.68;
+ if(weather.id==='snow')x.globalAlpha=.86;
  x.translate(px,py);x.rotate(r.angle+(r.type==='heuler'?r.spin*.16:0));
  let pulse=r.fuse>0?(Math.sin(t/45)>0?1.18:.92):1+Math.sin(t/150)*.05;
  x.scale(pulse,pulse);let R=r.r;
@@ -1203,7 +1247,8 @@ function drawRocket(r,t){
  x.textAlign='left';
 }
 function explode(r,byPlayer){
- let power=r.type==='leise'?.42:r.type==='boeller'?1.9:r.type==='dieter'||r.type==='super'?1.7:r.type==='gold'?1.25:r.type==='heuler'?.75:1;
+ let dryBoost=(weather.id==='clear'||weather.id==='wind')?1.18:1;
+ let power=(r.type==='leise'?.42:r.type==='boeller'?1.9:r.type==='dieter'||r.type==='super'?1.7:r.type==='gold'?1.25:r.type==='heuler'?.75:1)*dryBoost;
  sBoom(power);shake=6*power;flash=.24*power;
  let now=performance.now(),px=r.px,py=r.py;
  let inGold=Math.abs(py-goldAt(px,now))<24,tooLow=py>lineY,distAbove=lineY-py;
@@ -1260,8 +1305,9 @@ function explode(r,byPlayer){
    if(baby<=0){baby=0;hud();return endGame('Das Baby schreit. Die Nacht ist vorbei.')}
   }
  }else{
-  stats.crashes++;combo=0;lives--;
-  baby-=r.type==='boeller'?36:r.type==='watch'?26:r.type==='super'?24:r.type==='leise'?4:18;
+  stats.crashes++;combo=0;
+  if(['boeller','dieter','super','watch'].includes(r.type))lives--;
+  baby-=r.type==='boeller'?36:r.type==='watch'?26:r.type==='super'?24:r.type==='leise'?4:14;
   sCrash();sCrowd(false);setMood(-.55);lineVel-=125;dieterUntil=now+5000;
   dieterSchimpft(2400);
   showMsg(r.type==='boeller'?'🧨 BÖLLER EINGESCHLAGEN!':'EINSCHLAG!','#ff3355');
@@ -1312,9 +1358,7 @@ function startGame(){
  usedDieter.clear();dieterBag=[];refillDieterBag();
  mood=0;lineY=H*.68;lineVel=0;waveUntil=0;dieterUntil=0;goldOffset=0;
  babyAwakeUntil=0;lastBabyState='sleep';slowUntil=0;focusUntil=0;dieterTextUntil=0;
- weatherIndex=Math.floor(Math.random()*WEATHERS.length);
- weather=WEATHERS[weatherIndex];weatherUntil=performance.now()+9000;
- wind=0;windTarget=(Math.random()-.5)*1.2;
+ weather=WEATHERS[0];wind=0;windTarget=(Math.random()-.5)*.8;makeAirZones();scheduleWeather(true);
  pool.forEach(p=>p.alive=false);smoke.forEach(s=>s.alive=false);rings.length=0;
  hideDieterBubble();playing=true;
  endAt=performance.now()+2200+450+3200+2500+60000;
@@ -1327,17 +1371,18 @@ function startGame(){
    if(!playing||session!==my)return;
    let now=performance.now();
    dieterSchimpft(2500,'WECK JA DAS BABY NICHT!');
-   endAt=now+2500+60000;spawnAt=now+2650;weatherUntil=now+9000;
-   setTimeout(()=>{if(playing&&session===my)showMsg(weather.label+' • '+omikuji()[0],'#ffd60a')},2550);
+   endAt=now+2500+60000;spawnAt=now+2650;scheduleWeather(true);
+   setTimeout(()=>{if(playing&&session===my)showMsg('🌙 Klar • '+omikuji()[0],'#ffd60a')},2550);
   });
  });
 }
 function endGame(reason){
  if(!playing)return;playing=false;paused=false;
  let my=session;finalScore=score;finalCombo=bestCombo;rockets=[];chainActive=false;
- hideDieterBubble();$('midnight').style.display='none';$('overlay').style.display='none';
+ dieterTextUntil=0;hideDieterBubble();
+ $('midnight').style.display='none';$('overlay').style.display='none';
  $('hud').style.display='none';$('controls').style.display='none';$('version').style.display='none';$('msg').style.opacity=0;
- dieterTextUntil=0;babyAwakeUntil=0;slowUntil=0;focusUntil=0;flash=0;shake=0;
+ babyAwakeUntil=0;slowUntil=0;focusUntil=0;flash=0;shake=0;
  let board=mergedBoard(),prevBest=board.length?Math.max(...board.map(e=>e.score)):0;
  let isRecord=finalScore>prevBest&&finalScore>0,now=performance.now();
  if(isRecord){
@@ -1355,7 +1400,8 @@ cv.addEventListener('pointerdown',e=>{
  for(let r of rockets){let d=Math.hypot(r.px-px,r.py-py);if(d<bestD){bestD=d;best=r}}
  if(best&&bestD<42){
   if(best.type==='blind'&&best.fuse<=0){
-   best.fuse=.75;showMsg('💤 BLINDGÄNGER ZÜNDET...','#d1d5db');sHit(1);
+   best.fuse=(weather.id==='rain'||weather.id==='fog')?1.25:.75;
+   showMsg(best.fuse>1?'💧 FEUCHTE ZÜNDSCHNUR...':'💤 BLINDGÄNGER ZÜNDET...','#d1d5db');sHit(1);
    if(navigator.vibrate)navigator.vibrate(25);return;
   }
   best.hp--;
@@ -1371,7 +1417,20 @@ cv.addEventListener('pointerdown',e=>{
   best.vx+=dx/d*power;best.vy+=dy/d*power*.72-1.1;
   best.angVel+=(dx>0?1:-1)*(best.type==='heuler'?9:4.5);
   best.deflectCd=.28;score+=25;setMood(.05);sHit(1);
-  showMsg('ABGELENKT +25','#aee7ff');hud();
+  showMsg('ABGELENKT +25','#aee7ff');
+  if((weather.id==='wind'||weather.id==='snow')&&Math.random()<.38){
+   let other=rockets.filter(r=>r!==best&&Math.hypot(r.px-best.px,r.py-best.py)<150)
+    .sort((a,b)=>Math.hypot(a.px-best.px,a.py-best.py)-Math.hypot(b.px-best.px,b.py-best.py))[0];
+   if(other){
+    other.vx+=(other.px-best.px)/60;other.vy-=1.6;other.angVel+=3;
+    score+=60;showMsg('⚡ STATISCHE LADUNG +60','#f1fa8c');sHit(5);
+    for(let i=0;i<16;i++){
+     let p=i/16;
+     spawn({x:best.px+(other.px-best.px)*p,y:best.py+(other.py-best.py)*p+(Math.random()-.5)*18,vx:(Math.random()-.5)*80,vy:(Math.random()-.5)*80,k:2,life:16,c:'#f1fa8c',r:1.7});
+    }
+   }
+  }
+  hud();
  }else{
   combo=0;setMood(-.08);
   for(let i=0;i<8;i++)spawn({x:px,y:py,vx:(Math.random()-.5)*150,vy:(Math.random()-.5)*150,k:2,life:18,c:'#8fa3ff',r:1.5});
@@ -1391,8 +1450,8 @@ function loop(t){
  if(playing&&!paused){
   let remain=Math.min(60,Math.max(0,(endAt-performance.now())/1000));
   elapsedGame=Math.max(0,60-remain);
-  if(performance.now()>weatherUntil&&performance.now()>spawnAt)nextWeather();
-  let gust=weather.id==='wind'?Math.sin(t/420)*1.15:Math.sin(t/900)*.25;
+  if(performance.now()>weatherUntil&&performance.now()>spawnAt)randomWeather();
+  let gust=weather.id==='wind'?Math.sin(t/420)*1.0:Math.sin(t/900)*.22;
   wind+=((windTarget+gust)-wind)*Math.min(1,dt*1.8);
   mood*=Math.pow(.55,dt);
   let rise=elapsedGame/60*H*.075;
@@ -1426,6 +1485,7 @@ function loop(t){
  if(zoom>0){let s=1+zoom*.016;x.translate(W/2,H/2);x.scale(s,s);x.translate(-W/2,-H/2);zoom*=.72}
  if(shake>1){x.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);shake*=.88}
  if(bg)x.drawImage(bg,0,0);
+ drawAirZones(t);
  x.globalCompositeOperation='screen';
  for(let s of smoke){
   if(!s.alive)continue;
@@ -1509,13 +1569,10 @@ function loop(t){
   }
   if(fc%2===0)drawTrajectory(r);
   drawRocket(r,t);
-  if(weather.id==='rain'&&r.age>.55&&r.type!=='leise'&&Math.random()<dt*.16){
+  if(weather.id==='rain'&&r.age>.7&&r.type!=='leise'&&Math.random()<dt*.06){
    showMsg('🌧️ FRÜHZÜNDUNG!','#aee7ff');
-   explode(r,false);
+   explode(r,py<lineY);
    return false;
-  }
-  if(weather.id==='snow'&&r.burn>=r.burnTime&&r.vy>2.5&&py>lineY&&Math.random()<dt*.10){
-   showMsg('❄️ FÄLLT ZURÜCK!','#ffffff');
   }
   if(hadFuse&&r.fuse<=0){explode(r,true);return false}
   if(py>H-(H<520?54:78)&&r.vy>3){explode(r,false);return false}
@@ -1573,10 +1630,14 @@ function applyUpdate(){
  if(fuseRunning)return;fuseRunning=true;hideUpdate();hideDieterBubble();
  let overlay=$('fuseOverlay'),circle=$('fuseCircle'),spark=$('fuseSpark'),count=$('fuseCount');
  overlay.style.display='flex';
+ circle.style.strokeDasharray='527.8 527.8';
+ circle.style.strokeDashoffset='0';
+ spark.textContent='🔥';
  let start=performance.now(),lastSecond=6;
  function frame(now){
   let p=Math.min((now-start)/5000,1);
-  circle.style.strokeDashoffset=String(527.8*(1-p));
+  circle.style.strokeDasharray=(527.8*(1-p))+' 527.8';
+  circle.style.strokeDashoffset=String(-527.8*p);
   let angle=-Math.PI/2+p*Math.PI*2;
   spark.style.left=(110+Math.cos(angle)*84)+'px';
   spark.style.top=(110+Math.sin(angle)*84)+'px';
