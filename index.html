@@ -45,6 +45,9 @@ td:last-child{text-align:right;font-weight:900}tr.me{color:#ffd60a}
 #fuseBox{position:relative;width:220px;height:220px;margin:auto}
 #fuseSpark{position:absolute;width:34px;height:34px;margin:-17px 0 0 -17px;font-size:30px;line-height:34px;filter:drop-shadow(0 0 14px #ffb703);pointer-events:none}
 #fuseCount{font-size:54px;font-weight:1000;color:#ffd60a;text-shadow:0 4px 24px rgba(255,150,0,.65);margin-top:8px}
+.warn{background:linear-gradient(180deg,rgba(217,4,41,.28),rgba(120,0,25,.32));border:1px solid #ff3355;border-radius:16px;padding:12px;margin:12px 0;color:#ffe3e8;font-weight:900;line-height:1.35}
+.howto{text-align:left;background:rgba(18,24,56,.94);border:1px solid #33407c;border-radius:16px;padding:14px;margin:12px 0;color:#dbe4ff;font-size:14px;line-height:1.55}
+.howto b{color:#ffd60a}
 </style></head><body><div id="wrap">
 <canvas id="c"></canvas>
 <div id="hud">
@@ -52,6 +55,7 @@ td:last-child{text-align:right;font-weight:900}tr.me{color:#ffd60a}
 <div id="baby"><div id="babyFill"></div></div>
 <div id="babyLabel">BABY SCHLÄFT</div>
 <button id="soundBtn" onclick="toggleSound()" style="pointer-events:auto;background:rgba(18,24,56,.85);box-shadow:none;font-size:15px;padding:7px 13px;margin-top:8px">🔊 Ton</button>
+<button id="pauseBtn" onclick="togglePause()" style="pointer-events:auto;background:rgba(18,24,56,.85);box-shadow:none;font-size:15px;padding:7px 13px;margin-top:8px">⏸ Pause</button>
 </div>
 <div id="msg"></div><div id="version"></div>
 <div id="updateBar" style="display:none;position:absolute;left:12px;right:12px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:20;background:linear-gradient(180deg,#1e2a5a,#101a45);border:1px solid #ffd60a;border-radius:18px;padding:14px;text-align:center;box-shadow:0 12px 36px rgba(0,0,0,.6)">
@@ -89,37 +93,51 @@ td:last-child{text-align:right;font-weight:900}tr.me{color:#ffd60a}
 </div>
 
 <script>
-const VERSION='1.9.0';
+const VERSION='1.10.0';
 const GAME_URL=new URL('./',window.location.href).href;
 const RELEASES=[
- ['1.9.0','Baby zwischen roter Linie und Raketenstart, rote Linie durchgehend sichtbar, Code optimiert und Fehler behoben'],
- ['1.8.4','Update-Zündschnur: 5 Sekunden im Kreis brennen, dann Neustart der App'],
- ['1.8.3','Burg-Startanimation nach Schicht starten, End-Animation immer bei Zeitende oder Baby-Schreien'],
- ['1.8.2','Burg-Hintergrund sichtbar, End-Animation: 5s Feuerwerk bei neuem Rekord, sonst eine Mini-Rakete als Sternchen, dann Ergebnis mit Urkunde'],
- ['1.8.1','Performance optimiert, Startmenü nach dem Spiel, Burg-Startanimation'],
- ['1.8.0','PWA-Update erkennen und ausführen, Spiel-Link auf der Urkunde, Pause bei App-Wechsel, Ton-Schalter, Finale'],
- ['1.7.1','Oberer Balken mit Safe-Area, Dieter kommt von links und warnt vor dem Start, Urkunde im Silvester-Style'],
- ['1.7.0','PWA: Als App installieren, offline spielbar, App-Icon, Urkunde als PNG per WhatsApp teilen'],
- ['1.6.0','Rote Linie ist Baby-Lautstärke: Schnarchen zappelt, Schreien schlägt aus, Dieter.jpg mit großem D'],
- ['1.5.0','Heuler, Zeit-Raketen mit Zeitlupe, Raketen wegstoßen'],
- ['1.4.0','Baby-Bild baby.jpg, Dieter im Fenster, roter Alarm'],
- ['1.3.0','Burg Eichstätt, echte Flugphysik mit Schub und RK4'],
- ['1.2.0','Publikumslinie lebt: Stimmung, La-Ola-Welle, Goldband'],
- ['1.1.0','Neues Spiel: Nachtwache statt Raketen bauen'],
- ['1.0.0','Erste Version: Rakete zusammenstellen und zünden'],
+ ['1.10.0','End-Screen deckend mit eingefrorenem Ergebnis, Überwachungsraketen, seltene Super-Raketen, HowTo im Hauptmenü, Pause'],
+ ['1.9.1','Dieter schimpft mit Sprechblasen, Installations-Diagnose zeigt den Grund'],
+ ['1.9.0','Baby zwischen roter Linie und Raketenstart, rote Linie durchgehend sichtbar'],
+ ['1.8.4','Update-Zündschnur: 5 Sekunden im Kreis brennen, dann Neustart'],
+ ['1.8.3','Burg-Startanimation nach Schicht starten, End-Animation immer'],
+ ['1.8.2','Burg-Hintergrund sichtbar, Rekord-Feuerwerk oder Mini-Rakete'],
+ ['1.8.0','PWA-Update, Spiel-Link auf Urkunde, Pause bei App-Wechsel, Finale'],
+ ['1.7.0','PWA installieren, offline, Urkunde per WhatsApp'],
+ ['1.6.0','Rote Linie ist Baby-Lautstärke'],
+ ['1.5.0','Heuler, Zeit-Raketen, Raketen wegstoßen'],
+ ['1.4.0','Baby-Bild, Dieter, roter Alarm'],
+ ['1.3.0','Burg Eichstätt, Flugphysik mit RK4'],
+ ['1.2.0','Publikum, La-Ola, Goldband'],
+ ['1.1.0','Nachtwache statt Raketen bauen'],
+ ['1.0.0','Erste Version'],
 ];
 const $=id=>document.getElementById(id);
-function escapeHTML(s){
- return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-}
+function escapeHTML(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function releaseHTML(){
  return `<div style="text-align:left;margin:14px 0">
   <div style="font-weight:900;color:#ffd60a;margin-bottom:7px">Version ${VERSION}</div>
-  ${RELEASES.map(([v,txt])=>`<div style="display:flex;gap:10px;padding:6px 0;border-bottom:1px solid #26305c;font-size:13px"><b style="color:#ffd60a;min-width:46px">${v}</b><span style="color:#dbe4ff">${txt}</span></div>`).join('')}
+  ${RELEASES.map(([v,txt])=>`<div style="display:flex;gap:10px;padding:6px 0;border-bottom:1px solid #26305c;font-size:13px"><b style="color:#ffd60a;min-width:52px">${v}</b><span style="color:#dbe4ff">${txt}</span></div>`).join('')}
  </div>`;
 }
-let showReleases=false;
+let showReleases=false,showHow=false;
 function toggleReleases(){showReleases=!showReleases;showStart()}
+function toggleHow(){showHow=!showHow;showStart()}
+function howHTML(){
+ if(!showHow)return '';
+ return `<div class="howto">
+  <b>🎯 Ziel:</b> 60 Sekunden Eichstätt schützen.<br>
+  <b>👶 Wichtig:</b> Das Baby darf <b>nicht aufwachen</b>. Schreit es, ist die Schicht sofort vorbei.<br>
+  <b>🚀 Rakete antippen:</b> Direkt treffen sprengt sie.<br>
+  <b>🖐️ Daneben tippen:</b> Rakete wird weggestoßen.<br>
+  <b>〰️ Rote Linie:</b> Lautstärke vom Baby. Explosionen <b>unter</b> der Linie wecken es auf.<br>
+  <b>★ Goldband:</b> Explosion dort gibt doppelte Punkte.<br>
+  <b>👁️ Überwachungsrakete:</b> 2 Treffer nötig, viele Punkte, Einschlag ist gefährlich.<br>
+  <b>🌈 Super-Rakete:</b> Sehr selten. Treffer sprengt alle Raketen über der roten Linie.<br>
+  <b>⏰ Zeit-Rakete:</b> +4 Sekunden und Zeitlupe.<br>
+  <b>♥ Gold-Rakete:</b> Kann ein Leben zurückgeben.
+ </div>`;
+}
 
 let introTimer=null;
 function showBurgIntro(done){
@@ -129,8 +147,7 @@ function showBurgIntro(done){
  img.style.animation='none';void img.offsetWidth;img.style.animation='';
  let finished=false;
  function finish(){
-  if(finished)return;finished=true;
-  clearTimeout(introTimer);
+  if(finished)return;finished=true;clearTimeout(introTimer);
   splash.style.opacity='0';
   setTimeout(()=>{splash.style.display='none';done()},450);
  }
@@ -145,55 +162,108 @@ window.addEventListener('beforeinstallprompt',e=>{
  if(!playing)showStart();
 });
 window.addEventListener('appinstalled',()=>{
- deferredInstall=null;
- installMsg='App installiert. Viel Spaß auf der Nachtwache.';
+ deferredInstall=null;installMsg='App installiert. Viel Spaß auf der Nachtwache.';
  if(!playing)showStart();
 });
-function isInstalled(){
- return window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;
-}
+function isInstalled(){return window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true}
 function isIOS(){return /iphone|ipad|ipod/i.test(navigator.userAgent)}
+async function installDiagnose(){
+ let probleme=[];
+ if(!window.isSecureContext)probleme.push('Keine sichere Verbindung (HTTPS nötig)');
+ if(isIOS())probleme.push('iPhone/iPad: Installation nur über Teilen → Zum Home-Bildschirm');
+ if(!('serviceWorker' in navigator))probleme.push('Service Worker wird nicht unterstützt');
+ else{
+  try{
+   let reg=await navigator.serviceWorker.getRegistration();
+   if(!reg)probleme.push('Service Worker nicht registriert');
+   else if(!reg.active)probleme.push('Service Worker noch nicht aktiv, Seite einmal neu laden');
+  }catch(e){probleme.push('Service Worker Fehler: '+e.message)}
+ }
+ try{
+  let res=await fetch('manifest.webmanifest',{cache:'no-store'});
+  if(!res.ok)probleme.push('manifest.webmanifest nicht gefunden ('+res.status+')');
+  else{
+   let m=await res.json();
+   if(!m.name&&!m.short_name)probleme.push('Manifest: name fehlt');
+   if(!m.start_url)probleme.push('Manifest: start_url fehlt');
+   if(!['standalone','fullscreen','minimal-ui'].includes(m.display))probleme.push('Manifest: display muss standalone sein');
+   let icons=m.icons||[];
+   if(!icons.some(i=>String(i.sizes).includes('192x192')))probleme.push('Manifest: Icon 192x192 fehlt');
+   if(!icons.some(i=>String(i.sizes).includes('512x512')))probleme.push('Manifest: Icon 512x512 fehlt');
+   for(let icon of icons){
+    let r=await fetch(icon.src,{method:'HEAD'});
+    if(!r.ok)probleme.push('Icon nicht gefunden: '+icon.src);
+   }
+  }
+ }catch(e){probleme.push('Manifest konnte nicht gelesen werden: '+e.message)}
+ return probleme;
+}
 async function installApp(){
  if(isInstalled()){installMsg='Die App ist schon installiert.';showStart();return}
  if(deferredInstall){
   deferredInstall.prompt();
   let choice=await deferredInstall.userChoice;
-  installMsg=choice.outcome==='accepted'?'Installation läuft...':'Installation abgebrochen. Geht später immer noch.';
+  installMsg=choice.outcome==='accepted'?'Installation läuft...':'Installation abgebrochen. Über das Browser-Menü geht es trotzdem.';
   deferredInstall=null;showStart();return;
  }
- installMsg=isIOS()
-  ?'Auf iPhone/iPad: Teilen-Symbol tippen, dann „Zum Home-Bildschirm“.'
-  :'Im Browser-Menü „App installieren“ oder „Zum Startbildschirm hinzufügen“ wählen.';
+ installMsg='Prüfe Installation...';showStart();
+ let probleme=await installDiagnose();
+ installMsg=probleme.length
+  ?'Installation geht noch nicht:<br>• '+probleme.map(escapeHTML).join('<br>• ')
+  :isIOS()
+   ?'Auf iPhone/iPad: Teilen-Symbol tippen, dann „Zum Home-Bildschirm“.'
+   :'Alles bereit, aber Chrome hat noch kein Angebot geschickt. Neu laden, kurz spielen, nochmal tippen. Oder Browser-Menü „App installieren“.';
  showStart();
 }
 function installHTML(){
  if(isInstalled())return `<div style="margin-top:12px;color:#2a9d8f;font-weight:900;font-size:14px">✓ Als App installiert</div>`;
  return `<div style="margin-top:12px">
   <button onclick="installApp()" style="background:linear-gradient(180deg,#22d3ee,#0369a1);box-shadow:0 8px 26px rgba(34,211,238,.4);font-size:17px;padding:14px 26px">📲 Als App installieren</button>
-  ${installMsg?`<p class="small" style="margin-top:9px">${installMsg}</p>`:''}
+  ${installMsg?`<p class="small" style="margin-top:9px;text-align:left">${installMsg}</p>`:''}
  </div>`;
 }
 
 const cv=$('c'),x=cv.getContext('2d',{alpha:false});
 let W,H,bg,rockets=[],score=0,combo=0,bestCombo=0,lives=3,baby=100,shake=0,flash=0,zoom=0;
-let playing=false,endAt=0,spawnAt=0,wind=0,quality=.6,fpsAvg=60,lastFrame=performance.now(),fc=0;
+let playing=false,paused=false,pauseAt=0,endAt=0,spawnAt=0,wind=0,quality=.6,fpsAvg=60,lastFrame=performance.now(),fc=0;
 let mood=0,lineY=0,lineVel=0,waveAmp=0,wavePhase=0,waveUntil=0,dieterUntil=0,goldOffset=0;
 let babyAwakeUntil=0,lastBabyState='sleep',dieterText='',dieterTextUntil=0,dieterDuration=2600,slowUntil=0;
 let finaleAnnounced=false,hiddenAt=0,partyUntil=0,versionTaps=0,endAnim=null,session=0;
+let finalScore=null,finalCombo=0,chainActive=false;
 let soundOn=localStorage.getItem('nachtwache_sound')!=='aus';
-const DIETER_SPRUECHE=['RUHE DA UNTEN!','MEIN DACH!','ICH RUF DIE POLIZEI!','DAS BABY!!','WER WAR DAS?!','SILVESTER IST VORBEI!'];
+const DIETER_SPRUECHE=['RUHE DA UNTEN!','MEIN DACH!','ICH RUF DIE POLIZEI!','DAS BABY!!','WER WAR DAS?!','SILVESTER IST VORBEI!','MEINE FENSTER!','DAS WAR KNAPP!','ICH HAB ALLES GESEHEN!','ORDNUNGSAMT!','MEIN AUTO!','WER ZAHLT DAS?!'];
+let lastDieterSpruch='';
+function dieterSchimpft(duration=2200,text){
+ let spruch=text;
+ if(!spruch){
+  do{spruch=DIETER_SPRUECHE[Math.floor(Math.random()*DIETER_SPRUECHE.length)]}
+  while(spruch===lastDieterSpruch&&DIETER_SPRUECHE.length>1);
+ }
+ lastDieterSpruch=spruch;dieterText=spruch;
+ dieterDuration=duration;dieterTextUntil=performance.now()+duration;
+}
+function togglePause(){
+ if(!playing)return;
+ if(!paused){
+  paused=true;pauseAt=performance.now();
+  $('pauseBtn').textContent='▶ Weiter';showMsg('PAUSE','#aee7ff');
+ }else{
+  let d=performance.now()-pauseAt;
+  endAt+=d;spawnAt+=d;dieterTextUntil+=d;babyAwakeUntil+=d;slowUntil+=d;waveUntil+=d;dieterUntil+=d;
+  paused=false;$('pauseBtn').textContent='⏸ Pause';
+ }
+}
 
 let stats=null;
-function resetStats(){stats={exploded:0,deflected:0,gold:0,heuler:0,zeit:0,dieter:0,crashes:0,babyMin:100}}
+function resetStats(){stats={exploded:0,deflected:0,gold:0,heuler:0,zeit:0,dieter:0,watch:0,super:0,crashes:0,babyMin:100}}
 resetStats();
 
 document.addEventListener('visibilitychange',()=>{
- if(!playing)return;
+ if(!playing||paused)return;
  if(document.hidden)hiddenAt=performance.now();
  else if(hiddenAt){
-  let paused=performance.now()-hiddenAt;
-  endAt+=paused;spawnAt+=paused;
-  dieterTextUntil+=paused;babyAwakeUntil+=paused;slowUntil+=paused;
+  let d=performance.now()-hiddenAt;
+  endAt+=d;spawnAt+=d;dieterTextUntil+=d;babyAwakeUntil+=d;slowUntil+=d;
   hiddenAt=0;
  }
 });
@@ -210,10 +280,8 @@ function hash1(n){let s=Math.sin(n*127.1)*43758.5453;return s-Math.floor(s)}
 function noise1(v){let i=Math.floor(v),f=v-i,u=f*f*(3-2*f);return hash1(i)*(1-u)+hash1(i+1)*u}
 function babyNoise(px,t){
  let dist=Math.abs(px-W/2),travel=t*.055-dist*.16;
- let n=(noise1(px*.018+travel*.012)-.5)*1.15
-      +(noise1(px*.055-travel*.03)-.5)*.95
-      +(noise1(px*.16+travel*.09)-.5)*.62
-      +(noise1(px*.42-travel*.22)-.5)*.34;
+ let n=(noise1(px*.018+travel*.012)-.5)*1.15+(noise1(px*.055-travel*.03)-.5)*.95
+      +(noise1(px*.16+travel*.09)-.5)*.62+(noise1(px*.42-travel*.22)-.5)*.34;
  return n*(1-Math.min(dist/(W*.62),1)*.55);
 }
 function lineAt(px,t){
@@ -222,7 +290,6 @@ function lineAt(px,t){
  return lineY+ola+babyNoise(px,t)*(2+vol*46);
 }
 function goldAt(px,t){return lineAt(px,t)-54-goldOffset}
-
 let linePts=[];
 function computeLinePoints(t,vol){
  linePts.length=0;
@@ -240,8 +307,7 @@ function drawRedLine(t,vol){
   i===0?x.moveTo(px,ly):x.lineTo(px,ly);
  }
  x.strokeStyle='rgba(255,51,85,.35)';x.lineWidth=7+vol*10;x.lineJoin='round';x.stroke();
- x.strokeStyle=performance.now()<partyUntil
-  ?FX[Math.floor(t/140)%FX.length]
+ x.strokeStyle=performance.now()<partyUntil?FX[Math.floor(t/140)%FX.length]
   :baby<35?'#ff1744':vol>.22?'#ff3355':'#ff6b81';
  x.lineWidth=2.6+vol*2.2;x.stroke();
 }
@@ -260,7 +326,6 @@ let burgImg=new Image(),burgReady=false;
 burgImg.onload=()=>{burgReady=true;buildBG()};
 burgImg.onerror=()=>{if(!burgImg.src.includes('Burg.jpg'))burgImg.src='Burg.jpg'};
 burgImg.src='burg.jpg';
-
 function buildBG(){
  if(!W||!H)return;
  bg=document.createElement('canvas');bg.width=W;bg.height=H;
@@ -302,8 +367,7 @@ rs();addEventListener('resize',rs);
 /* SOUND */
 let AC,master,reverb;
 function toggleSound(){
- soundOn=!soundOn;
- localStorage.setItem('nachtwache_sound',soundOn?'an':'aus');
+ soundOn=!soundOn;localStorage.setItem('nachtwache_sound',soundOn?'an':'aus');
  $('soundBtn').textContent=soundOn?'🔊 Ton':'🔇 Stumm';
  if(master)master.gain.value=soundOn?.95:0;
 }
@@ -435,23 +499,30 @@ function endButtons(){
  </div>`;
 }
 function goHome(){
- session++;playing=false;endAnim=null;
+ session++;playing=false;paused=false;endAnim=null;finalScore=null;
  rockets=[];score=0;combo=0;lives=3;baby=100;mood=0;
  dieterTextUntil=0;babyAwakeUntil=0;slowUntil=0;waveUntil=0;dieterUntil=0;
  pool.forEach(p=>p.alive=false);smoke.forEach(s=>s.alive=false);
+ $('hud').style.display='block';$('msg').style.opacity=0;
  $('time').textContent='60';hud();showStart();
 }
 function showStart(){
+ $('overlay').style.background='radial-gradient(circle at 50% 26%,rgba(80,35,130,.55),rgba(3,4,12,.94) 72%)';
  $('box').innerHTML=
  `<div class="logo">NACHT-<br>WACHE</div><div class="sub">EICHSTÄTT • DIE LINIE LEBT</div>
+  <div class="warn">👶 DAS BABY DARF NICHT AUFWACHEN!<br>
+  <span style="font-weight:700;font-size:13px">Explosionen unter der roten Linie wecken es auf. Schreit es, ist die Schicht sofort vorbei.</span></div>
   <div class="rules">
    <div class="rule"><b>🚀</b>Direkt treffen = sprengen<br>Daneben = wegstoßen</div>
    <div class="rule"><b>〰️</b>Rote Linie = Baby-Lautstärke<br>Baby sitzt darunter</div>
    <div class="rule"><b>★</b>Goldband treffen<br>= doppelte Punkte</div>
   </div>
-  <p class="small">Weck das Baby nicht. Dieter schaut zu.</p>
   ${boardHTML()}
   <button onclick="startGame()">SCHICHT STARTEN</button>
+  <div style="margin-top:12px">
+   <button onclick="toggleHow()" style="background:linear-gradient(180deg,#33407c,#1c2450);box-shadow:0 8px 26px rgba(51,64,124,.5);font-size:17px;padding:14px 26px">❓ HowTo ${showHow?'▲':'▼'}</button>
+  </div>
+  ${howHTML()}
   ${installHTML()}
   <div style="margin-top:14px">
    <button onclick="toggleReleases()" style="background:none;box-shadow:none;color:#9fb0e8;font-size:14px;padding:8px">Version ${VERSION} ${showReleases?'▲':'▼'}</button>
@@ -460,27 +531,32 @@ function showStart(){
  $('overlay').style.display='flex';
 }
 function showEnd(reason){
+ let result=finalScore??score;
+ $('hud').style.display='none';$('msg').style.opacity=0;
+ $('overlay').style.background='#05070f';
  $('box').innerHTML=
- `<div class="logo" style="font-size:44px">${score}</div>
-  <p class="small">${escapeHTML(reason)}<br>Beste Combo: x${bestCombo}</p>
+ `<div class="logo" style="font-size:44px">${result}</div>
+  <p class="small">${escapeHTML(reason)}<br>Beste Combo: x${finalCombo}</p>
   <input id="name" maxlength="14" placeholder="Dein Name" value="${escapeHTML(localStorage.getItem('zisch_name')||'')}">
   <button onclick="saveScore()">EINTRAGEN</button>
   ${certificateButton()}${boardHTML()}${endButtons()}`;
  $('overlay').style.display='flex';
 }
 function saveScore(){
+ let result=finalScore??score;
  let name=($('name').value||'Anonym').trim().slice(0,14)||'Anonym';
  localStorage.setItem('zisch_name',name);
- let b=getBoard();b.push({name,score,combo:bestCombo});
+ let b=getBoard();b.push({name,score:result,combo:finalCombo});
  b.sort((a,b)=>b.score-a.score);b=b.slice(0,5);
  localStorage.setItem('nachtwache_board',JSON.stringify(b));
  $('box').innerHTML=
- `<div class="logo" style="font-size:44px">${score}</div>${boardHTML(score)}
+ `<div class="logo" style="font-size:44px">${result}</div>${boardHTML(result)}
   ${certificateButton()}${endButtons()}`;
 }
 
 /* URKUNDE */
 function makeCertificate(){
+ let result=finalScore??score;
  let name=($('name')?.value||localStorage.getItem('zisch_name')||'Nachtwache').trim()||'Nachtwache';
  let c=document.createElement('canvas');c.width=1080;c.height=1350;
  let g=c.getContext('2d');
@@ -546,15 +622,15 @@ function makeCertificate(){
  let nameGrad=g.createLinearGradient(240,0,840,0);
  nameGrad.addColorStop(0,'#ff9e00');nameGrad.addColorStop(.5,'#ffe66d');nameGrad.addColorStop(1,'#ff9e00');
  g.fillStyle=nameGrad;g.font='1000 66px system-ui';g.fillText(name.slice(0,18),540,754);
- g.fillStyle='#fff';g.font='1000 118px system-ui';g.fillText(score,540,888);
+ g.fillStyle='#fff';g.font='1000 118px system-ui';g.fillText(result,540,888);
  g.fillStyle='#ffd60a';g.font='900 30px system-ui';g.fillText('★ PUNKTE ★',540,930);
  let babyText=stats.babyMin>65?'durchgeschlafen':stats.babyMin>35?'unruhig geworden':'aufgewacht';
  let kpis=[
-  ['Beste Combo','x'+bestCombo],['Raketen gesprengt',stats.exploded],
+  ['Beste Combo','x'+finalCombo],['Raketen gesprengt',stats.exploded],
   ['Abgelenkt',stats.deflected],['Goldband-Treffer',stats.gold],
+  ['Überwachung',stats.watch],['Super-Raketen',stats.super],
   ['Heuler',stats.heuler],['Zeit-Raketen',stats.zeit],
-  ['Dieter-Raketen',stats.dieter],['Einschläge',stats.crashes],
-  ['Leben übrig','♥'.repeat(Math.max(lives,0))||'0'],['Baby',babyText],
+  ['Einschläge',stats.crashes],['Baby',babyText],
  ];
  kpis.forEach(([label,value],i)=>{
   let bx=110+(i%2)*450,by=972+Math.floor(i/2)*54;
@@ -577,11 +653,12 @@ function makeCertificate(){
  return c;
 }
 async function shareCertificate(){
+ let result=finalScore??score;
  let canvas=makeCertificate();
  let blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
  if(!blob)return;
  let file=new File([blob],'nachtwache-urkunde.png',{type:'image/png'});
- let text=`🏆 Nachtwache Eichstätt: ${score} Punkte, beste Combo x${bestCombo}. Baby ${stats.babyMin>35?'hat geschlafen':'ist aufgewacht'}!\n🎆 Spiel selbst: ${GAME_URL}`;
+ let text=`🏆 Nachtwache Eichstätt: ${result} Punkte, beste Combo x${finalCombo}. Baby ${stats.babyMin>35?'hat geschlafen':'ist aufgewacht'}!\n🎆 Spiel selbst: ${GAME_URL}`;
  if(navigator.canShare&&navigator.canShare({files:[file]})){
   try{await navigator.share({files:[file],title:'Nachtwache Urkunde',text});return}
   catch(e){if(e.name==='AbortError')return}
@@ -624,8 +701,7 @@ function checkBabyAwake(){
  if(state==='awake'&&lastBabyState!=='awake'&&playing){
   let mySession=session;
   babyAwakeUntil=performance.now()+2600;
-  dieterText=DIETER_SPRUECHE[Math.floor(Math.random()*DIETER_SPRUECHE.length)];
-  dieterDuration=1600;dieterTextUntil=performance.now()+1600;
+  dieterSchimpft(1600);
   showMsg('BABY SCHREIT!','#ff3355');sBaby();
   if(navigator.vibrate)navigator.vibrate([70,40,70,40,140]);
   setTimeout(()=>{
@@ -675,19 +751,15 @@ let babyCanvas=null,babyReady=false,dieterCanvas=null,dieterReady=false;
 loadSprite('baby.jpg',c=>{babyCanvas=c;babyReady=true});
 loadSprite('Dieter.jpg',c=>{dieterCanvas=c;dieterReady=true});
 
-/* BABY ZWISCHEN ROTER LINIE UND RAKETENSTART */
 let cradleAngle=0,cradleVel=0,lastFlash=0,babyBounce=0;
 function drawBaby(t,dt){
- let bx=W/2;
- let rocketStartY=H-84;
+ let bx=W/2,rocketStartY=H-84;
  let babyBottom=Math.min(rocketStartY-4,lineY+96);
- let available=babyBottom-lineY-12;
- let size=Math.max(40,Math.min(92,available));
+ let size=Math.max(40,Math.min(92,babyBottom-lineY-12));
  let by=babyBottom;
  let slope=(lineAt(bx+26,t)-lineAt(bx-26,t))/52;
  let lineAngle=Math.atan(slope)*0.35;
- let awake=baby<35,stirring=!awake&&baby<65;
- let vol=babyVolume(t);
+ let awake=baby<35,stirring=!awake&&baby<65,vol=babyVolume(t);
  let accel=(lineAngle-cradleAngle)*14-cradleVel*1.9;
  if(flash>0.18&&lastFlash<=0.18){cradleVel+=(Math.random()-.5)*1.2;babyBounce=1}
  lastFlash=flash;
@@ -702,8 +774,7 @@ function drawBaby(t,dt){
  x.beginPath();x.ellipse(bx,by+5,size*.42,7,lineAngle,0,7);x.fill();
  let cy=by-size/2+bob;
  if(vol>.08){
-  x.strokeStyle=awake?'rgba(255,51,85,.8)':'rgba(174,231,255,.65)';
-  x.lineCap='round';
+  x.strokeStyle=awake?'rgba(255,51,85,.8)':'rgba(174,231,255,.65)';x.lineCap='round';
   for(let i=0;i<3;i++){
    let r=size*.42+i*14+vol*18;
    x.globalAlpha=Math.max(0,vol-.12*i);x.lineWidth=2.2+vol*2.6;
@@ -802,23 +873,32 @@ function drawRedAlert(t){
 function spawnRocket(){
  let elapsed=Math.max(0,60-Math.min(60,Math.max(0,(endAt-performance.now())/1000)));
  let roll=Math.random();
- let type=roll<.08?'gold':roll<.15&&elapsed>10?'heuler':roll<.21&&elapsed>18?'zeit':roll<.28&&elapsed>12?'dieter':'normal';
- let dryMass=type==='dieter'?.58:type==='heuler'?.07:type==='gold'||type==='zeit'?.15:.19+Math.random()*.17;
+ let type='normal';
+ if(elapsed>20&&roll<.016&&!rockets.some(r=>r.type==='super'))type='super';
+ else if(roll<.09)type='gold';
+ else if(roll<.16&&elapsed>10)type='heuler';
+ else if(roll<.22&&elapsed>18)type='zeit';
+ else if(roll<.29&&elapsed>12)type='dieter';
+ else if(roll<.37&&elapsed>8)type='watch';
+ let dryMass=type==='dieter'?.58:type==='super'?.42:type==='watch'?.3:type==='heuler'?.07:type==='gold'||type==='zeit'?.15:.19+Math.random()*.17;
  let fuel=dryMass*(type==='heuler'?.9:.47);
- let radius=type==='dieter'?.045:type==='heuler'?.018:.028;
- let burnTime=type==='heuler'?1.15+Math.random()*.35:.5+Math.random()*.18;
- let thrust=(dryMass+fuel)*(type==='heuler'?58:type==='zeit'?27:34+elapsed*.22);
+ let radius=type==='dieter'||type==='super'?.045:type==='heuler'?.018:.028;
+ let burnTime=type==='heuler'?1.15+Math.random()*.35:type==='watch'?.85:.5+Math.random()*.18;
+ let thrust=(dryMass+fuel)*(type==='heuler'?58:type==='zeit'||type==='watch'?27:34+elapsed*.22);
  rockets.push({
   x:(30+Math.random()*(W-60))/PPM,y:(H-84)/PPM,
   vx:(Math.random()-.5)*(type==='heuler'?6:3.2),vy:-(2.5+Math.random()*2),
   angle:(Math.random()-.5)*.16,angVel:0,spin:0,
   dryMass,fuel,radius,cd:type==='heuler'?.28:.42,burnTime,thrust,burn:0,
-  type,hp:type==='dieter'?3:1,deflectCd:0,seed:Math.random()*100,
-  c:type==='gold'?'#ffd60a':type==='zeit'?'#22d3ee':type==='heuler'?'#f1fa8c':FX[Math.floor(Math.random()*6)],
-  r:type==='dieter'?17:type==='heuler'?8:type==='gold'||type==='zeit'?11:12,
+  type,hp:type==='dieter'?3:type==='watch'?2:1,deflectCd:0,seed:Math.random()*100,
+  c:type==='gold'?'#ffd60a':type==='zeit'?'#22d3ee':type==='heuler'?'#f1fa8c':type==='watch'?'#67e8f9':type==='super'?'#ff8fa3':FX[Math.floor(Math.random()*6)],
+  r:type==='super'?18:type==='dieter'?17:type==='watch'?13:type==='heuler'?8:type==='gold'||type==='zeit'?11:12,
   age:0,px:0,py:0
  });
- if(type==='heuler')sHeuler();else sLaunch();
+ if(type==='heuler')sHeuler();
+ else if(type==='super'){showMsg('🌈 SUPER-RAKETE!','#ffd60a');sCrowd(true);sLaunch()}
+ else if(type==='watch'){showMsg('👁️ ÜBERWACHUNG!','#67e8f9');sLaunch()}
+ else sLaunch();
 }
 function accel(r,vx,vy,angle,burn){
  let mass=r.dryMass+Math.max(r.fuel*(1-burn/r.burnTime),0);
@@ -834,6 +914,7 @@ function stepRocket(r,dt){
  if(r.type==='heuler'&&r.burn<r.burnTime){
   r.angle+=Math.sin(r.age*22+r.seed)*2.6*dt;r.spin+=dt*28;
  }
+ if(r.type==='watch')r.angle+=Math.sin(r.age*3+r.seed)*.35*dt;
  let steps=Math.max(1,Math.round(dt*180)),h=dt/steps;
  for(let i=0;i<steps;i++){
   let k1=accel(r,r.vx,r.vy,r.angle,r.burn);
@@ -862,16 +943,22 @@ function drawTrajectory(r){
 }
 function drawRocket(r,t){
  let px=r.px,py=r.py;
+ if(r.type==='watch'){
+  x.save();x.globalAlpha=.18+Math.sin(t/160)*.07;
+  x.fillStyle='#67e8f9';
+  x.beginPath();x.moveTo(px,py);x.lineTo(px-42,py+120);x.lineTo(px+42,py+120);x.closePath();x.fill();
+  x.restore();
+ }
  x.save();x.translate(px,py);
  x.rotate(r.angle+(r.type==='heuler'?r.spin*.16:0));
- let pulse=r.type==='dieter'?1+Math.sin(t/90)*.12:r.type==='gold'||r.type==='zeit'?1+Math.sin(t/150)*.07:1;
+ let pulse=r.type==='dieter'||r.type==='super'?1+Math.sin(t/90)*.12:r.type==='gold'||r.type==='zeit'||r.type==='watch'?1+Math.sin(t/150)*.07:1;
  x.scale(pulse,pulse);
  let R=r.r;
- if(r.type==='gold'||r.type==='zeit'){
-  let g=x.createRadialGradient(0,0,2,0,0,R*2.6);
-  g.addColorStop(0,r.type==='gold'?'rgba(255,214,10,.55)':'rgba(34,211,238,.55)');
+ if(r.type==='gold'||r.type==='zeit'||r.type==='super'||r.type==='watch'){
+  let g=x.createRadialGradient(0,0,2,0,0,R*2.7);
+  g.addColorStop(0,r.type==='gold'||r.type==='super'?'rgba(255,214,10,.55)':'rgba(34,211,238,.55)');
   g.addColorStop(1,'rgba(0,0,0,0)');
-  x.fillStyle=g;x.beginPath();x.arc(0,0,R*2.6,0,7);x.fill();
+  x.fillStyle=g;x.beginPath();x.arc(0,0,R*2.7,0,7);x.fill();
  }
  if(r.burn<r.burnTime){
   let flame=R*(1.5+Math.random()*1.15);
@@ -886,9 +973,10 @@ function drawRocket(r,t){
  x.fillStyle=r.type==='dieter'?'#22262f':'#c4002f';
  x.beginPath();x.moveTo(-R*.48,R*.25);x.lineTo(-R*1.05,R*.95);x.lineTo(-R*.42,R*.92);x.closePath();x.fill();
  x.beginPath();x.moveTo(R*.48,R*.25);x.lineTo(R*1.05,R*.95);x.lineTo(R*.42,R*.92);x.closePath();x.fill();
+ let bodyColor=r.type==='super'?FX[Math.floor(t/120)%FX.length]:r.c;
  let body=x.createLinearGradient(-R*.6,0,R*.6,0);
- body.addColorStop(0,'rgba(0,0,0,.38)');body.addColorStop(.28,r.c);
- body.addColorStop(.55,'#ffffff');body.addColorStop(.72,r.c);body.addColorStop(1,'rgba(0,0,0,.42)');
+ body.addColorStop(0,'rgba(0,0,0,.38)');body.addColorStop(.28,bodyColor);
+ body.addColorStop(.55,'#ffffff');body.addColorStop(.72,bodyColor);body.addColorStop(1,'rgba(0,0,0,.42)');
  x.fillStyle=body;x.beginPath();x.roundRect(-R*.55,-R,R*1.1,R*1.95,5);x.fill();
  x.fillStyle=r.type==='dieter'?'#11141a':'#ffffff';
  x.beginPath();x.moveTo(-R*.55,-R);
@@ -897,7 +985,15 @@ function drawRocket(r,t){
  x.fillStyle='rgba(0,0,0,.28)';
  x.fillRect(-R*.55,-R*.28,R*1.1,R*.18);
  x.fillRect(-R*.55,R*.38,R*1.1,R*.18);
- if(r.type==='zeit'){
+ if(r.type==='watch'){
+  x.fillStyle='#fff';x.beginPath();x.ellipse(0,0,R*.48,R*.34,0,0,7);x.fill();
+  x.fillStyle='#164e63';x.beginPath();x.arc(Math.sin(t/220)*R*.16,0,R*.2,0,7);x.fill();
+  x.fillStyle='#fff';x.beginPath();x.arc(Math.sin(t/220)*R*.16-2,-2,2.5,0,7);x.fill();
+  if(Math.sin(t/180)>0){x.fillStyle='#ff1744';x.beginPath();x.arc(R*.34,-R*.72,3.5,0,7);x.fill()}
+ }else if(r.type==='super'){
+  x.fillStyle='#fff';x.font=`1000 ${R}px system-ui`;x.textAlign='center';
+  x.fillText('★',0,R*.36);x.textAlign='left';
+ }else if(r.type==='zeit'){
   x.fillStyle='#ecfeff';x.beginPath();x.arc(0,0,R*.43,0,7);x.fill();
   x.strokeStyle='#164e63';x.lineWidth=2;
   x.beginPath();x.arc(0,0,R*.43,0,7);x.stroke();
@@ -914,18 +1010,24 @@ function drawRocket(r,t){
   x.beginPath();x.arc(-R*.1,-R*.13,R*.09,0,7);x.fill();
  }
  x.restore();
- if(r.type==='dieter'){
-  x.fillStyle='#fff';x.font='900 13px system-ui';x.textAlign='center';
-  x.fillText('♥'.repeat(r.hp),px,py-r.r-18);x.textAlign='left';
+ x.textAlign='center';
+ if(r.type==='dieter'||r.type==='watch'){
+  x.fillStyle='#fff';x.font='900 13px system-ui';
+  x.fillText('♥'.repeat(r.hp),px,py-r.r-18);
  }
  if(r.type==='zeit'){
-  x.fillStyle='#a5f3fc';x.font='1000 12px system-ui';x.textAlign='center';
-  x.fillText('+4s',px,py-r.r-15);x.textAlign='left';
+  x.fillStyle='#a5f3fc';x.font='1000 12px system-ui';
+  x.fillText('+4s',px,py-r.r-15);
  }
+ if(r.type==='super'){
+  x.fillStyle='#ffd60a';x.font='1000 13px system-ui';
+  x.fillText('SUPER',px,py-r.r-16);
+ }
+ x.textAlign='left';
 }
 
 function explode(r,byPlayer){
- let power=r.type==='dieter'?1.7:r.type==='gold'?1.25:r.type==='heuler'?.75:1;
+ let power=r.type==='dieter'||r.type==='super'?1.7:r.type==='gold'?1.25:r.type==='heuler'?.75:1;
  sBoom(power);shake=6*power;flash=.24*power;
  let now=performance.now(),px=r.px,py=r.py;
  let inGold=Math.abs(py-goldAt(px,now))<24,tooLow=py>lineY;
@@ -934,8 +1036,11 @@ function explode(r,byPlayer){
   if(r.type==='heuler')stats.heuler++;
   if(r.type==='zeit')stats.zeit++;
   if(r.type==='dieter')stats.dieter++;
+  if(r.type==='watch')stats.watch++;
+  if(r.type==='super')stats.super++;
   combo++;bestCombo=Math.max(bestCombo,combo);
-  let pts=80+Math.round((1-py/H)*220)+combo*18+(r.type==='dieter'?420:r.type==='gold'?180:0);
+  let pts=80+Math.round((1-py/H)*220)+combo*18
+   +(r.type==='dieter'?420:r.type==='super'?500:r.type==='watch'?300:r.type==='gold'?180:0);
   if(inGold){
    stats.gold++;pts*=2;setMood(.38);lineVel+=95;sCrowd(true);
    showMsg('GOLDBAND x2  +'+pts,'#ffd60a');
@@ -947,23 +1052,46 @@ function explode(r,byPlayer){
   }else{
    setMood(.13);
    if(combo===5){showMsg('COMBO x5','#ffd60a');sCrowd(true)}
-   else if(combo===10)showMsg('UNAUFHALTSAM','#ff8fa3');
+   else if(combo===10){
+    showMsg('UNAUFHALTSAM','#ff8fa3');
+    dieterSchimpft(2200,'OK, DAS WAR GUT!');
+   }
   }
   let remainNow=(endAt-performance.now())/1000;
   if(remainNow<=10&&remainNow>0)pts*=2;
   score+=pts;sHit(combo);
   if(r.type==='zeit'){endAt+=4000;slowUntil=now+3000;showMsg('+4 SEKUNDEN','#22d3ee');sZeit()}
   if(r.type==='heuler'){score+=120;showMsg('HEULER +120','#f1fa8c')}
+  if(r.type==='watch'){score+=80;showMsg('KAMERA AUS +80','#67e8f9')}
   if(r.type==='gold'&&lives<3){lives++;showMsg('LEBEN +1','#ffd60a')}
-  if(tooLow){
+  if(r.type==='super'&&!chainActive){
+   chainActive=true;
+   let targets=rockets.filter(o=>o!==r&&o.py<lineY);
+   rockets=rockets.filter(o=>o===r||o.py>=lineY);
+   showMsg('🌈 SUPER! '+targets.length+' RAKETEN!','#ffd60a');
+   sCrowd(true);
+   if(navigator.vibrate)navigator.vibrate([60,40,60,40,160]);
+   targets.forEach((o,i)=>{
+    setTimeout(()=>{
+     if(playing)explode(o,true);
+     if(i===targets.length-1)chainActive=false;
+    },i*90);
+   });
+   if(!targets.length)chainActive=false;
+  }
+  if(tooLow&&r.type!=='super'){
    baby-=26;setMood(-.34);lineVel-=80;
-   showMsg('UNTER DER LINIE!','#ff3355');sCrowd(false);hud();
+   showMsg('UNTER DER LINIE!','#ff3355');sCrowd(false);
+   dieterSchimpft(2000);hud();
    if(baby<=0){baby=0;hud();return endGame('Das Baby schreit. Die Nacht ist vorbei.')}
   }
  }else{
-  stats.crashes++;combo=0;lives--;baby-=18;sCrash();sCrowd(false);
+  stats.crashes++;combo=0;lives--;
+  baby-=r.type==='watch'?26:r.type==='super'?24:18;
+  sCrash();sCrowd(false);
   setMood(-.55);lineVel-=125;dieterUntil=now+5000;
-  showMsg(['EINSCHLAG!','DIETER SCHIMPFT!','OH NEIN!'][Math.floor(Math.random()*3)],'#ff3355');
+  dieterSchimpft(2400);
+  showMsg(r.type==='watch'?'KAMERA EINGESCHLAGEN!':['EINSCHLAG!','DIETER SCHIMPFT!','OH NEIN!'][Math.floor(Math.random()*3)],'#ff3355');
   hud();
   if(lives<=0)return endGame('Die Straße brennt. Dieter ist sauer.');
   if(baby<=0){baby=0;hud();return endGame('Das Baby schreit. Die Nacht ist vorbei.')}
@@ -983,15 +1111,18 @@ function startGame(){
  initAudio();AC.resume();
  session++;let mySession=session;
  score=0;combo=0;bestCombo=0;lives=3;baby=100;rockets=[];endAnim=null;
+ finalScore=null;finalCombo=0;chainActive=false;paused=false;
+ $('pauseBtn').textContent='⏸ Pause';
  resetStats();finaleAnnounced=false;
  mood=0;lineY=H*.68;lineVel=0;waveUntil=0;dieterUntil=0;goldOffset=0;
- babyAwakeUntil=0;lastBabyState='sleep';slowUntil=0;
+ babyAwakeUntil=0;lastBabyState='sleep';slowUntil=0;dieterTextUntil=0;
  pool.forEach(p=>p.alive=false);smoke.forEach(s=>s.alive=false);
  playing=true;
  endAt=performance.now()+2200+450+2500+60000;
  spawnAt=performance.now()+2200+450+2650;
  wind=(Math.random()-.5)*1.6;
- $('overlay').style.display='none';hud();
+ $('overlay').style.display='none';
+ $('hud').style.display='block';hud();
  showBurgIntro(()=>{
   if(!playing||session!==mySession)return;
   let now=performance.now();
@@ -1004,33 +1135,35 @@ function startGame(){
  });
 }
 function endGame(reason){
- if(!playing)return;playing=false;
+ if(!playing)return;playing=false;paused=false;
  let mySession=session;
- rockets=[];$('overlay').style.display='none';
+ finalScore=score;finalCombo=bestCombo;
+ rockets=[];chainActive=false;
+ $('overlay').style.display='none';
+ $('hud').style.display='none';$('msg').style.opacity=0;
  dieterTextUntil=0;babyAwakeUntil=0;slowUntil=0;flash=0;shake=0;
  let board=getBoard();
  let prevBest=board.length?Math.max(...board.map(e=>e.score)):0;
- let isRecord=score>prevBest&&score>0;
+ let isRecord=finalScore>prevBest&&finalScore>0;
  let now=performance.now();
  if(isRecord){
   endAnim={type:'record',until:now+5000,nextBurst:0,reason};
-  showMsg('🏆 NEUER REKORD!','#ffd60a');sCrowd(true);
+  sCrowd(true);
   if(navigator.vibrate)navigator.vibrate([60,40,60,40,160]);
   setTimeout(()=>{if(session===mySession){endAnim=null;showEnd(reason)}},5100);
  }else{
   endAnim={type:'bad',until:now+3400,start:now,exploded:false,reason};
-  showMsg('KEIN REKORD','#9fb0e8');
   setTimeout(()=>{if(session===mySession){endAnim=null;showEnd(reason)}},3500);
  }
 }
 
 cv.addEventListener('pointerdown',e=>{
- if(!playing)return;
+ if(!playing||paused)return;
  let rect=cv.getBoundingClientRect();
  let px=e.clientX-rect.left,py=e.clientY-rect.top;
  let best=null,bestD=92;
  for(let r of rockets){let d=Math.hypot(r.px-px,r.py-py);if(d<bestD){bestD=d;best=r}}
- if(best&&bestD<40){
+ if(best&&bestD<42){
   best.hp--;
   if(best.hp<=0){rockets=rockets.filter(r=>r!==best);explode(best,true)}
   else{
@@ -1058,14 +1191,14 @@ cv.addEventListener('pointerdown',e=>{
 function loop(t){
  let dtMs=t-lastFrame;lastFrame=t;
  let rawDt=Math.min(dtMs/1000,.033);
- let dt=rawDt*(t<slowUntil?.42:1);
+ let dt=paused?0:rawDt*(t<slowUntil?.42:1);
  if(dtMs>0&&dtMs<200)fpsAvg=fpsAvg*.92+(1000/dtMs)*.08;
  if(++fc%36===0){
   if(fpsAvg<38)quality=Math.max(.3,quality-.16);
   else if(fpsAvg<50)quality=Math.max(.42,quality-.07);
   else if(fpsAvg>57&&quality<.9)quality=Math.min(.9,quality+.06);
  }
- if(playing){
+ if(playing&&!paused){
   mood*=Math.pow(.55,dt);
   let target=H*.68-mood*H*.085-(t<dieterUntil?H*.055:0);
   lineVel+=(target-lineY)*7.5*dt;
@@ -1075,6 +1208,7 @@ function loop(t){
   if(mood>.55&&t>waveUntil&&Math.random()<dt*.16){
    waveUntil=t+5200;waveAmp=32+Math.random()*24;sCrowd(true);showMsg('LA-OLA!','#aee7ff');
   }
+  if(t<dieterUntil&&t>dieterTextUntil)dieterSchimpft(1800);
   let remain=Math.min(60,Math.max(0,(endAt-performance.now())/1000));
   if(fc%6===0){
    $('time').textContent=Math.ceil(remain);
@@ -1157,7 +1291,6 @@ function loop(t){
   x.fillText('DIETER SCHIMPFT',W/2,lineY+34);x.textAlign='left';
  }
 
- /* Baby unter der Linie, danach Linie nochmal drüber */
  drawBaby(t,dt);
  drawRedLine(t,vol);
 
@@ -1201,12 +1334,11 @@ function loop(t){
      let a=i/14*Math.PI*2;
      spawn({x:rx,y:ry,vx:Math.cos(a)*58,vy:Math.sin(a)*58,k:2.4,life:42,c:i%2?'#ffffff':'#ffd60a',r:1.7});
     }
-    showMsg('...','#9fb0e8');
    }
   }
  }
 
- rockets=rockets.filter(r=>{
+ if(!paused)rockets=rockets.filter(r=>{
   stepRocket(r,dt);
   let px=r.x*PPM,py=r.y*PPM;r.px=px;r.py=py;
   if(r.burn<r.burnTime){
@@ -1223,18 +1355,21 @@ function loop(t){
   if(py<-50||px<-60||px>W+60){combo=0;setMood(-.06);return false}
   return true;
  });
+ else rockets.forEach(r=>drawRocket(r,t));
 
  x.globalCompositeOperation='lighter';x.lineCap='round';
  let lastC='';
  for(let p of pool){
   if(!p.alive)continue;
-  p.px=p.x;p.py=p.y;
-  let v=Math.hypot(p.vx,p.vy);
-  p.vx+=(-p.k*p.vx*v/PPM+wind*28)*dt;
-  p.vy+=(GRAV*PPM*.62-p.k*p.vy*v/PPM)*dt;
-  p.x+=p.vx*dt;p.y+=p.vy*dt;
-  if(--p.life<=0||p.y>H-36){p.alive=false;continue}
-  if(p.x<3||p.x>W-3)p.vx*=-.5;
+  if(!paused){
+   p.px=p.x;p.py=p.y;
+   let v=Math.hypot(p.vx,p.vy);
+   p.vx+=(-p.k*p.vx*v/PPM+wind*28)*dt;
+   p.vy+=(GRAV*PPM*.62-p.k*p.vy*v/PPM)*dt;
+   p.x+=p.vx*dt;p.y+=p.vy*dt;
+   if(--p.life<=0||p.y>H-36){p.alive=false;continue}
+   if(p.x<3||p.x>W-3)p.vx*=-.5;
+  }
   x.globalAlpha=Math.min(p.life/94,1);
   if(p.c!==lastC){x.strokeStyle=p.c;lastC=p.c}
   x.lineWidth=p.r;
@@ -1243,10 +1378,15 @@ function loop(t){
  x.globalAlpha=1;x.globalCompositeOperation='source-over';
  if(flash>0){x.fillStyle=`rgba(255,240,200,${flash})`;x.fillRect(0,0,W,H);flash*=.8}
  drawDieter(t);
- if(t<slowUntil){
+ if(t<slowUntil&&!paused){
   x.strokeStyle='rgba(34,211,238,.75)';x.lineWidth=7;x.strokeRect(3,3,W-6,H-6);
   x.fillStyle='#a5f3fc';x.font='1000 16px system-ui';x.textAlign='center';
   x.fillText('ZEITLUPE',W/2,92);x.textAlign='left';
+ }
+ if(paused){
+  x.fillStyle='rgba(3,4,12,.55)';x.fillRect(0,0,W,H);
+  x.fillStyle='#fff';x.font='1000 42px system-ui';x.textAlign='center';
+  x.fillText('⏸ PAUSE',W/2,H/2);x.textAlign='left';
  }
  drawRedAlert(t);
  x.restore();requestAnimationFrame(loop);
