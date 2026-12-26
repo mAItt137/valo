@@ -1,115 +1,117 @@
 <!DOCTYPE html>
-<html lang="de">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ZISCH! Raketen-Werkstatt</title>
+<html lang="de"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ZISCH! 2.0</title>
 <style>
-  body{margin:0;font-family:system-ui;background:#0b1026;color:#fff;text-align:center;overflow:hidden}
-  #sky{height:55vh;position:relative;background:linear-gradient(#0b1026,#1d2b64);overflow:hidden}
-  #moon{position:absolute;right:20px;top:20px;font-size:42px}
-  #houses{position:absolute;bottom:0;left:0;right:0;font-size:52px;letter-spacing:8px}
-  #rocket{position:absolute;bottom:55px;left:50%;transform:translateX(-50%);font-size:42px;transition:all 1s ease-in}
-  .star{position:absolute;font-size:26px;animation:pop 1.6s forwards}
-  @keyframes pop{0%{transform:scale(.2);opacity:1}100%{transform:scale(2.2) translateY(40px);opacity:0}}
-  #panel{background:#fff;color:#111;border-radius:24px 24px 0 0;padding:16px;height:45vh;box-sizing:border-box;overflow:auto}
-  h1{margin:0;font-size:28px} p{margin:6px 0 12px;color:#444}
-  .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:10px 0}
-  button{border:2px solid #ddd;background:#f7f7f7;padding:10px 12px;border-radius:14px;font-size:16px;cursor:pointer}
-  button.active{background:#ffcf3f;border-color:#ff9f1a;font-weight:bold}
-  #fire{background:#e63946;color:#fff;font-size:22px;font-weight:bold;border:none;padding:16px 34px;border-radius:999px;margin-top:10px}
-  #fire:disabled{background:#aaa}
-  label{display:block;margin:6px;font-size:15px}
-  #msg{font-weight:bold;min-height:24px;margin-top:10px}
-</style>
-</head>
-<body>
-
-<div id="sky">
-  <div id="moon">🌙</div>
-  <div id="rocket">🚀</div>
-  <div id="houses">🏠🏡🏠</div>
-</div>
-
+body{margin:0;font-family:system-ui;background:#070b1f;color:#fff;text-align:center}
+#wrap{max-width:520px;margin:auto}
+canvas{width:100%;height:52vh;display:block;background:linear-gradient(#070b1f,#24307a 70%,#111)}
+#panel{background:#fff;color:#111;border-radius:24px 24px 0 0;padding:14px;min-height:48vh;box-sizing:border-box}
+#build{font-size:54px;background:#f2f4ff;border-radius:18px;padding:10px;margin:8px 0}
+.row{display:flex;gap:7px;justify-content:center;flex-wrap:wrap;margin:8px 0}
+button{border:2px solid #ddd;background:#f7f7f7;padding:9px 11px;border-radius:13px;font-size:15px}
+button.on{background:#ffcf3f;border-color:#ff9f1a;font-weight:700}
+#steps{font-weight:700;color:#555}
+#next,#fire{background:#e63946;color:#fff;border:none;font-weight:800;font-size:19px;padding:14px 28px;border-radius:999px;margin-top:8px}
+#fire{display:none;background:#ff7b00;font-size:23px}
+#msg{font-weight:700;min-height:44px;margin-top:10px}
+.progress{height:10px;background:#eee;border-radius:99px;overflow:hidden}
+#bar{height:100%;width:25%;background:#ffcf3f;transition:.3s}
+</style></head><body><div id="wrap">
+<canvas id="c"></canvas>
 <div id="panel">
-  <h1>ZISCH! 🎆</h1>
-  <p><b>Level 1: Oma will Rot</b><br>Mach einen roten Kreis am Himmel!</p>
-
-  <div>Effekt-Stern:</div>
-  <div class="row" id="color">
-    <button data-v="❤️" class="active">❤️ Rot</button>
-    <button data-v="💚">💚 Grün</button>
-    <button data-v="💛">💛 Gold</button>
-    <button data-v="💙">💙 Blau</button>
-  </div>
-
-  <div>Form:</div>
-  <div class="row" id="shape">
-    <button data-v="circle" class="active">⭕ Kreis</button>
-    <button data-v="heart">❤️ Herz</button>
-    <button data-v="palm">🌴 Palme</button>
-  </div>
-
-  <div>Antrieb:</div>
-  <div class="row" id="power">
-    <button data-v="1">🥤 Brause</button>
-    <button data-v="2" class="active">🍋 Turbo-Limo</button>
-    <button data-v="3">🐲 Drachen-Niesen</button>
-  </div>
-
-  <label><input type="checkbox" class="check"> Abstand gehalten</label>
-  <label><input type="checkbox" class="check"> Hund ist drinnen 🐶</label>
-  <label><input type="checkbox" class="check"> Oma schaut zu 👵</label>
-
-  <button id="fire" disabled>🔥 ZÜNDEN</button>
-  <div id="msg">Hak erst die Checkliste ab!</div>
-</div>
+<h2 style="margin:0">ZISCH! 🎆 Werkstatt</h2>
+<div id="steps">Stufe 1 von 4: Hülse wählen</div>
+<div class="progress"><div id="bar"></div></div>
+<div id="build">⬜</div>
+<div id="opts" class="row"></div>
+<button id="next">Weiter ➜</button>
+<button id="fire">🔥 ZÜNDEN!</button>
+<div id="msg">Pack dir deine Rakete zusammen!</div>
+</div></div>
 
 <script>
-let color='❤️', shape='circle', power=2;
-function pick(id, cb){
-  document.querySelectorAll('#'+id+' button').forEach(b=>{
-    b.onclick=()=>{
-      document.querySelectorAll('#'+id+' button').forEach(x=>x.classList.remove('active'));
-      b.classList.add('active'); cb(b.dataset.v);
-    }
-  });
+const cv=document.getElementById('c'),x=cv.getContext('2d');
+let W,H,parts=[],stars=[],rocket=null,shake=0;
+function resize(){W=cv.width=cv.clientWidth*2;H=cv.height=cv.clientHeight*2;
+stars=Array.from({length:140},()=>({x:Math.random()*W,y:Math.random()*H*.7,r:Math.random()*2+1,t:Math.random()*6}))}
+resize();addEventListener('resize',resize);
+
+const stages=[
+ {t:'Stufe 1 von 4: Hülse wählen',o:[['🟥','Rot'],['🟦','Blau'],['🟪','Lila'],['⬛','Dieter-Edition']]},
+ {t:'Stufe 2 von 4: Antrieb einpacken',o:[['🥤','Brause'],['🍋','Turbo-Limo'],['🐲','Drachen-Niesen']]},
+ {t:'Stufe 3 von 4: Effekt-Sterne rein',o:[['❤️','Herzen'],['💛','Goldregen'],['💚','Frösche'],['🌈','Regenbogen']]},
+ {t:'Stufe 4 von 4: Form + Leitstab',o:[['⭕','Kreis'],['🌴','Palme'],['❤️','Herzform'],['😀','Smiley']]}
+];
+let stage=0,sel=[];
+const opts=document.getElementById('opts'),build=document.getElementById('build'),
+steps=document.getElementById('steps'),bar=document.getElementById('bar'),
+next=document.getElementById('next'),fire=document.getElementById('fire'),msg=document.getElementById('msg');
+
+function show(){
+ steps.textContent=stages[stage].t; bar.style.width=((stage+1)*25)+'%';
+ opts.innerHTML='';
+ stages[stage].o.forEach(([icon,name],i)=>{
+  let b=document.createElement('button');b.textContent=icon+' '+name;
+  if(i===0){b.classList.add('on');sel[stage]=name}
+  b.onclick=()=>{opts.querySelectorAll('button').forEach(z=>z.classList.remove('on'));b.classList.add('on');sel[stage]=name;drawBuild()};
+  opts.appendChild(b);
+ }); drawBuild();
 }
-pick('color', v=>color=v);
-pick('shape', v=>shape=v);
-pick('power', v=>power=+v);
-
-const checks=document.querySelectorAll('.check'), fire=document.getElementById('fire'), msg=document.getElementById('msg');
-checks.forEach(c=>c.onchange=()=>{
-  fire.disabled=[...checks].some(x=>!x.checked);
-  msg.textContent=fire.disabled?'Hak erst die Checkliste ab!':'Bereit! Oma hat das Fernglas rausgeholt 👵🔭';
-});
-
-fire.onclick=()=>{
-  const r=document.getElementById('rocket'), sky=document.getElementById('sky');
-  fire.disabled=true; msg.textContent='3... 2... 1... ZISCH!';
-  r.style.bottom=(power*28+35)+'vh';
-  r.style.left=(50+(power===3?Math.random()*30-15:0))+'%';
-  r.style.transform='translateX(-50%) rotate('+(power===3?25:0)+'deg)';
-
-  setTimeout(()=>{
-    r.style.opacity=0;
-    for(let i=0;i<28;i++){
-      const s=document.createElement('div'); s.className='star'; s.textContent=color;
-      let a=i/28*Math.PI*2, rad=shape==='palm'?40+Math.random()*70:85;
-      let x=sky.clientWidth/2+Math.cos(a)*rad, y=110+Math.sin(a)*(shape==='heart'?65:rad*.65);
-      if(shape==='palm') y=70+Math.abs(Math.cos(a))*90;
-      s.style.left=x+'px'; s.style.top=y+'px'; sky.appendChild(s);
-      setTimeout(()=>s.remove(),1700);
-    }
-    if(color==='❤️' && shape==='circle' && power===2) msg.textContent='⭐⭐⭐ PERFEKT! Oma: „DAS ist mal ein Rot!“';
-    else if(power===3) msg.textContent='🐲 Zu stark! Rakete hat einen Looping gemacht. Dieter ist neidisch.';
-    else if(power===1) msg.textContent='🐸 Zu schwach! Sie hüpft wie ein Frosch über die Straße.';
-    else msg.textContent='🎆 Schön! Aber Oma wollte einen roten Kreis...';
-
-    setTimeout(()=>{r.style.cssText='';fire.disabled=false;},1800);
-  },1050);
+function drawBuild(){
+ build.textContent=(sel[2]||'✨')+' '+(sel[0]?'🚀':'⬜')+' '+(sel[1]||'');
+ if(stage===3)build.textContent='✨🚀✨';
+}
+next.onclick=()=>{
+ if(stage<3){stage++;show();msg.textContent=['Gute Hülse!','Das sprudelt schon...','Oma schaut interessiert 👵','Fast fertig!'][stage]}
+ else{steps.textContent='Fertig gepackt!';opts.innerHTML='';next.style.display='none';fire.style.display='inline-block';
+ msg.innerHTML='Deine Rakete: <b>'+sel.join(' + ')+'</b><br>Checkliste: Abstand ✔ Hund drinnen ✔ Oma bereit ✔';}
 };
-</script>
-</body>
-</html>
+show();
+
+function boom(cx,cy){
+ const cols=sel[2]==='Goldregen'?['#ffd60a','#fff3b0','#ff9f1a']:
+ sel[2]==='Frösche'?['#70e000','#ccff33','#38b000']:
+ sel[2]==='Regenbogen'?['#ff595e','#ffca3a','#8ac926','#1982c4','#6a4c93']:
+ ['#ff4d6d','#ff8fa3','#fff0f3'];
+ for(let i=0;i<220;i++){
+  let a=Math.random()*Math.PI*2,sp=2+Math.random()*9;
+  if(sel[3]==='Palme'){a=-Math.PI/2+(Math.random()-.5)*1.8;sp=5+Math.random()*8}
+  if(sel[3]==='Kreis'){a=i/220*Math.PI*2;sp=7}
+  parts.push({x:cx,y:cy,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:70+Math.random()*50,
+  c:cols[i%cols.length],r:2+Math.random()*3,g:.07});
+ }
+ shake=14;
+}
+fire.onclick=()=>{
+ fire.disabled=true;let n=3;msg.textContent=n+'...';
+ let iv=setInterval(()=>{n--;msg.textContent=n>0?n+'...':'ZISCH!!! 💨';
+  if(n===0){clearInterval(iv);
+   rocket={x:W/2,y:H-90,vy:sel[1]==='Brause'?-9:sel[1]==='Turbo-Limo'?-13:-17,
+   vx:sel[1]==='Drachen-Niesen'?(Math.random()*4-2):0};
+  }},650);
+};
+function loop(t){
+ x.save();if(shake>0){x.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);shake*=.88}
+ let g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#070b1f');g.addColorStop(.75,'#24307a');g.addColorStop(1,'#0d1020');
+ x.fillStyle=g;x.fillRect(0,0,W,H);
+ stars.forEach(s=>{x.globalAlpha=.5+Math.sin(t/500+s.t)*.5;x.fillStyle='#fff';x.beginPath();x.arc(s.x,s.y,s.r,0,7);x.fill()});
+ x.globalAlpha=1;x.font='70px serif';x.fillText('🌙',W-110,85);
+ x.font='76px serif';x.fillText('🏠 🏡 🏠',W/2-180,H-18);
+ if(rocket){
+  rocket.x+=rocket.vx;rocket.y+=rocket.vy;rocket.vy+=.12;
+  for(let i=0;i<8;i++)parts.push({x:rocket.x,y:rocket.y+28,vx:(Math.random()-.5)*3,vy:4+Math.random()*4,life:28,c:i%2?'#ff9f1a':'#e5e5e5',r:3+Math.random()*4,g:-.01});
+  x.font='58px serif';x.fillText('🚀',rocket.x-29,rocket.y+20);
+  if(rocket.vy>-2||rocket.y<H*.22){boom(rocket.x,rocket.y);rocket=null;
+   msg.innerHTML=sel[1]==='Drachen-Niesen'?'🐲💨 WOW! Dieter ist sprachlos. Oma: „Nochmal!“':'⭐⭐⭐ Wunderschön! Alle Nachbarn jubeln!';
+   setTimeout(()=>{stage=0;sel=[];next.style.display='inline-block';fire.style.display='none';fire.disabled=false;show();msg.textContent='Neue Rakete packen?'},2600);
+  }
+ }
+ parts=parts.filter(p=>p.life>0);
+ parts.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=p.g;p.vx*=.985;p.life--;
+  x.globalAlpha=Math.max(p.life/90,0);x.fillStyle=p.c;x.shadowColor=p.c;x.shadowBlur=18;
+  x.beginPath();x.arc(p.x,p.y,p.r,0,7);x.fill()});
+ x.restore();requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script></body></html>
