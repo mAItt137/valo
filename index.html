@@ -108,11 +108,10 @@ td:last-child{text-align:right;font-weight:900}tr.me{color:#ffd60a}
 </div>
 
 <script>
-const VERSION='1.17.0';
+const VERSION='1.17.1';
 const GAME_URL=new URL('./',window.location.href).href;
 const $=id=>document.getElementById(id);
 function escapeHTML(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-
 const JP_DICT={
  '花火':'Hanabi = Feuerwerk, wörtlich Feuer-Blume','花火大会':'Hanabi Taikai = großes Feuerwerksfest',
  'おみくじ':'Omikuji = Glückszettel am Schrein','大吉':'Daikichi = großes Glück','吉':'Kichi = Glück',
@@ -137,7 +136,6 @@ document.addEventListener('click',e=>{
  tip.style.display='block';clearTimeout(jpTipTimer);
  jpTipTimer=setTimeout(()=>tip.style.display='none',3400);
 });
-
 function omikuji(){
  const d=new Date(),seed=d.getFullYear()*372+(d.getMonth()+1)*31+d.getDate();
  const list=[
@@ -164,7 +162,6 @@ function rankHTML(score){
  const parts=rankFor(score).split(' ');
  return jp(parts[0])+' '+parts.slice(1).join(' ');
 }
-
 let showHow=false,showReleases=false;
 function toggleHow(){showHow=!showHow;showStart()}
 function toggleReleases(){showReleases=!showReleases;showStart()}
@@ -185,13 +182,12 @@ function howHTML(){
 }
 function releaseHTML(){
  if(!showReleases)return '';
- return `<div class="howto"><b>1.17.0</b> Wetter, Physik, zurückfallende Raketen, Urkunden-Fix<br>
+ return `<div class="howto"><b>1.17.1</b> Startfehler behoben<br>
+ <b>1.17.0</b> Wetter, Physik, zurückfallende Raketen<br>
  <b>1.16.1</b> Kunstwerk-Urkunde A4<br>
- <b>1.16.0</b> ${jp('割物')}, ${jp('冠')}, ${jp('千輪')}, Übersetzungen<br>
- <b>1.15.0</b> ${jp('おみくじ')}, ${jp('段位')}, ${jp('太鼓')}<br>
- <b>1.14.0</b> 60+ Dieter-Sprüche ohne Wiederholung</div>`;
+ <b>1.16.0</b> ${jp('割物')}, ${jp('冠')}, ${jp('千輪')}<br>
+ <b>1.15.0</b> ${jp('おみくじ')}, ${jp('段位')}, ${jp('太鼓')}</div>`;
 }
-
 let introTimer=null;
 function showBurgIntro(done){
  let s=$('splash');s.style.display='block';s.style.opacity='1';
@@ -212,7 +208,6 @@ function midnightCountdown(done){
   i++;setTimeout(next,i===4?950:720);
  }next();
 }
-
 let deferredInstall=null,installMsg='';
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;if(!playing)showStart()});
 function isInstalled(){return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}
@@ -227,7 +222,6 @@ function installHTML(){
  return `<div style="margin-top:10px"><button onclick="installApp()" style="background:linear-gradient(180deg,#22d3ee,#0369a1);font-size:16px;padding:13px 24px">📲 Als App installieren</button>
  ${installMsg?`<p class="small">${installMsg}</p>`:''}</div>`;
 }
-
 const cv=$('c'),x=cv.getContext('2d',{alpha:false});
 let W,H,bg,rockets=[],score=0,combo=0,bestCombo=0,lives=3,baby=100,shake=0,flash=0,zoom=0;
 let playing=false,paused=false,pauseAt=0,gameVisible=false,endAt=0,spawnAt=0,wind=0,windTarget=0;
@@ -237,8 +231,6 @@ let lastBabyState='sleep',dieterTextUntil=0,dieterDuration=2600,slowUntil=0,focu
 let finaleAnnounced=false,hiddenAt=0,partyUntil=0,versionTaps=0,endAnim=null,session=0;
 let finalScore=null,finalCombo=0,chainActive=false,lastEndReason='',elapsedGame=0,bossSpawned=false;
 let soundOn=localStorage.getItem('nachtwache_sound')!=='aus';
-
-/* WETTER */
 const WEATHERS=[
  {id:'clear',label:'🌙 Klar',jp:'夜空'},
  {id:'wind',label:'💨 Starker Wind',jp:'風'},
@@ -261,7 +253,6 @@ function nextWeather(){
  weatherIndex=(weatherIndex+1+Math.floor(Math.random()*2))%WEATHERS.length;
  setWeather(WEATHERS[weatherIndex]);
 }
-
 const PHRASE_DATA=[
 ['ruhe','RUHE DA UNTEN!'],['dach','MEIN DACH!'],['polizei','ICH RUF DIE POLIZEI!'],['baby','DAS BABY!!'],
 ['wer','WER WAR DAS?!'],['silvester','SILVESTER IST VORBEI!'],['fenster','MEINE FENSTER!'],['knapp','DAS WAR KNAPP!'],
@@ -463,7 +454,6 @@ function rs(){
 rs();addEventListener('resize',rs);
 addEventListener('orientationchange',()=>setTimeout(rs,250));
 if(window.visualViewport)visualViewport.addEventListener('resize',rs);
-
 let AC,master,reverb,babyAudio=null;
 function toggleSound(){
  soundOn=!soundOn;localStorage.setItem('nachtwache_sound',soundOn?'an':'aus');
@@ -575,7 +565,6 @@ function sHit(n){if(!AC)return;const notes=[523,587,659,784,880,1046,1174],t=AC.
  o.type='triangle';o.frequency.value=notes[Math.min(Math.max(n,0),6)];
  g.gain.setValueAtTime(.11,t);g.gain.exponentialRampToValueAtTime(.001,t+.3);
  o.connect(g);out(g,.3);o.start(t);o.stop(t+.32)}
-
 function getBoard(){try{return JSON.parse(localStorage.getItem('nachtwache_board')||'[]')}catch(e){return[]}}
 const BOARD_TOPIC='nachtwache/eichstaett/valo/v1/device/';
 const BOARD_BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
@@ -682,7 +671,6 @@ function saveScore(){
  <div style="font-weight:1000;color:#ffd60a">${rankHTML(result)}</div>
  ${boardHTML(result)}${certificateButton()}${endButtons()}`;
 }
-
 function makeCertificate(){
  let result=finalScore??score;
  let name=($('name')?.value||localStorage.getItem('zisch_name')||'Nachtwache').trim()||'Nachtwache';
@@ -714,8 +702,7 @@ function makeCertificate(){
  let c=document.createElement('canvas');c.width=1240;c.height=1754;
  let g=c.getContext('2d');const W=c.width,H=c.height;
  let sky=g.createLinearGradient(0,0,0,H);
- sky.addColorStop(0,'#050816');sky.addColorStop(.38,'#101a45');
- sky.addColorStop(.68,'#2a0a2e');sky.addColorStop(1,'#05070f');
+ sky.addColorStop(0,'#050816');sky.addColorStop(.38,'#101a45');sky.addColorStop(.68,'#2a0a2e');sky.addColorStop(1,'#05070f');
  g.fillStyle=sky;g.fillRect(0,0,W,H);
  for(let i=0;i<420;i++){
   g.globalAlpha=.18+Math.random()*.82;
@@ -799,7 +786,6 @@ function makeCertificate(){
  g.fillStyle='#991b1b';g.font='900 42px system-ui';g.fillText(rank,W/2,992);
  g.fillStyle='#374151';g.font='700 30px system-ui';
  g.fillText('おみくじ '+omiWord+' • '+omiRomaji,W/2,1052);
-
  g.save();g.shadowColor='rgba(184,134,11,.55)';g.shadowBlur=28;
  let medal=g.createRadialGradient(W/2-35,1160,10,W/2,1192,110);
  medal.addColorStop(0,'#fff7cc');medal.addColorStop(.55,'#ffd60a');medal.addColorStop(1,'#b8860b');
@@ -809,7 +795,6 @@ function makeCertificate(){
  g.fillStyle='#111827';g.font='1000 '+(result>9999?58:72)+'px system-ui';
  g.fillText(result,W/2,1212);
  g.font='900 22px system-ui';g.fillStyle='#7c2d12';g.fillText('PUNKTE',W/2,1246);
-
  const kpis=[
   ['Combo','x'+finalCombo],['Perfekt',stats.perfekt],
   ['割物 Warimono',stats.warimono],['冠 Kamuro',stats.kamuro],
@@ -827,7 +812,6 @@ function makeCertificate(){
   g.fillText(String(value),bx+405,by+32);
  });
  g.textAlign='center';
-
  g.fillStyle='rgba(17,24,39,.82)';rr(150,1555,W-300,112,20);g.fill();
  g.strokeStyle='rgba(255,214,10,.65)';g.lineWidth=2;g.stroke();
  g.fillStyle='#ffd60a';g.font='900 25px system-ui';
@@ -841,18 +825,15 @@ function makeCertificate(){
  });
  if(line)lines.push(line);
  lines.slice(0,2).forEach((l,i)=>g.fillText(l,W/2,1624+i*30));
-
  g.fillStyle='rgba(255,255,255,.92)';g.font='800 27px system-ui';
  g.fillText('🎆 '+new Date().toLocaleDateString('de-DE')+' • Urkunde '+certNo+' • Version '+VERSION,W/2,1698);
  g.fillStyle='#aee7ff';g.font='700 25px system-ui';
  g.fillText(GAME_URL.replace(/^https?:\/\//,''),W/2,1730);
-
  g.save();g.translate(955,1192);g.rotate(.16);
  g.fillStyle='#c4002f';rr(-62,-62,124,124,18);g.fill();
  g.strokeStyle='rgba(255,255,255,.85)';g.lineWidth=4;rr(-48,-48,96,96,12);g.stroke();
  g.fillStyle='#fff';g.font='1000 58px system-ui';g.fillText('夜',0,8);
  g.font='900 25px system-ui';g.fillText('守',0,42);g.restore();
-
  g.save();g.translate(285,1192);g.rotate(-.14);
  g.fillStyle='rgba(17,24,39,.88)';g.beginPath();g.arc(0,0,66,0,7);g.fill();
  g.strokeStyle='#ffd60a';g.lineWidth=4;g.beginPath();g.arc(0,0,66,0,7);g.stroke();
@@ -861,7 +842,6 @@ function makeCertificate(){
  g.fillText(stats.babyMin>35?'GENEHMT':'SAUER',0,28);g.restore();
  return c;
 }
-
 async function shareCertificate(){
  let result=finalScore??score,canvas=makeCertificate();
  let blob=await new Promise(r=>canvas.toBlob(r,'image/png'));if(!blob)return;
@@ -1128,14 +1108,11 @@ function spawnRocket(forcedType){
  else sLaunch();
 }
 function accel(r,vx,vy,angle,burn){
- /* Masse nimmt ab, weil Treibstoff verbrennt */
  let fuelLeft=Math.max(r.fuel*(1-burn/r.burnTime),0);
  let mass=r.dryMass+fuelLeft;
- /* Wind als echte Luftgeschwindigkeit */
  let windMs=wind*3.2;
  let rvx=vx-windMs,rvy=vy;
  let v=Math.hypot(rvx,rvy);
- /* Luftwiderstand: 0.5 * rho * v^2 * cd * A / m */
  let area=Math.PI*r.radius*r.radius;
  let weatherDrag=weather.id==='snow'?1.45:weather.id==='rain'?1.22:weather.id==='fog'?1.08:1;
  let drag=.5*RHO*v*r.cd*area/mass*weatherDrag;
@@ -1450,8 +1427,18 @@ function loop(t){
  if(shake>1){x.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);shake*=.88}
  if(bg)x.drawImage(bg,0,0);
  x.globalCompositeOperation='screen';
- for(let s of smoke){if(!s.alive)continue;s.y-=.3;s.x+=wind*.7;s.r+=.45  if(--s.life<=0){s.alive=false;continue}
-  x.globalAlpha=s.life/430;x.fillStyle=s.c;x.beginPath();x.arc(s.x,s.y,s.r,0,7);x.fill()}
+ for(let s of smoke){
+  if(!s.alive)continue;
+  s.y-=.3;
+  s.x+=wind*.7;
+  s.r+=.45;
+  if(--s.life<=0){s.alive=false;continue}
+  x.globalAlpha=s.life/430;
+  x.fillStyle=s.c;
+  x.beginPath();
+  x.arc(s.x,s.y,s.r,0,7);
+  x.fill();
+ }
  x.globalAlpha=1;x.globalCompositeOperation='source-over';
  let vol=babyVolume(t);computeLinePoints(t,vol);
  x.beginPath();x.moveTo(0,H);
@@ -1522,25 +1509,20 @@ function loop(t){
   }
   if(fc%2===0)drawTrajectory(r);
   drawRocket(r,t);
-
-  /* Regen: nasse Raketen zünden manchmal früh */
   if(weather.id==='rain'&&r.age>.55&&r.type!=='leise'&&Math.random()<dt*.16){
    showMsg('🌧️ FRÜHZÜNDUNG!','#aee7ff');
    explode(r,false);
    return false;
   }
-  /* Schnee: schwere, nasse Raketen fallen eher zurück */
   if(weather.id==='snow'&&r.burn>=r.burnTime&&r.vy>2.5&&py>lineY&&Math.random()<dt*.10){
    showMsg('❄️ FÄLLT ZURÜCK!','#ffffff');
   }
-
   if(hadFuse&&r.fuse<=0){explode(r,true);return false}
   if(py>H-(H<520?54:78)&&r.vy>3){explode(r,false);return false}
   if(py<-50||px<-60||px>W+60){combo=0;setMood(-.06);return false}
   return true;
  });
  else rockets.forEach(r=>drawRocket(r,t));
-
  x.globalCompositeOperation='lighter';x.lineCap='round';let lastC='';
  for(let p of pool){
   if(!p.alive)continue;
@@ -1557,9 +1539,7 @@ function loop(t){
   x.lineWidth=p.r;x.beginPath();x.moveTo(p.px-p.vx*.022,p.py-p.vy*.022);x.lineTo(p.x,p.y);x.stroke();
  }
  x.globalAlpha=1;x.globalCompositeOperation='source-over';
-
  drawWeather(t,rawDt);
-
  if(flash>0){x.fillStyle=`rgba(255,240,200,${flash})`;x.fillRect(0,0,W,H);flash*=.8}
  if(t<focusUntil){
   x.strokeStyle='rgba(255,183,213,.8)';x.lineWidth=5;x.strokeRect(3,3,W-6,H-6);
@@ -1596,15 +1576,10 @@ function applyUpdate(){
  let start=performance.now(),lastSecond=6;
  function frame(now){
   let p=Math.min((now-start)/5000,1);
-
-  /* Gelber Balken wächst im Uhrzeigersinn */
   circle.style.strokeDashoffset=String(527.8*(1-p));
-
-  /* Zündfunke läuft in dieselbe Richtung, an der Spitze des Balkens */
   let angle=-Math.PI/2+p*Math.PI*2;
   spark.style.left=(110+Math.cos(angle)*84)+'px';
   spark.style.top=(110+Math.sin(angle)*84)+'px';
-
   let second=Math.max(1,Math.ceil(5-p*5));
   if(second!==lastSecond){lastSecond=second;count.textContent=second;sHit(5-second);sTaiko(.4)}
   if(p<1){requestAnimationFrame(frame);return}
