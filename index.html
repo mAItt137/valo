@@ -20,7 +20,11 @@ canvas{width:100%;height:100dvh;display:block;touch-action:none}
 #baby{margin:9px 8px 0;height:14px;background:rgba(255,255,255,.16);border-radius:99px;overflow:hidden;border:1px solid rgba(255,255,255,.35)}
 #babyFill{height:100%;width:100%;background:linear-gradient(90deg,#d90429,#ffd60a,#2a9d8f);transition:width .25s}
 #babyLabel{text-align:center;font-size:12px;font-weight:800;letter-spacing:2px;margin-top:4px;text-shadow:0 2px 8px #000}
-#msg{position:absolute;top:23%;left:0;right:0;text-align:center;font-size:29px;font-weight:1000;text-shadow:0 4px 22px #000;pointer-events:none;opacity:0;transition:opacity .18s}
+#windLabel{text-align:center;font-size:12px;font-weight:800;color:#aee7ff;margin-top:2px;text-shadow:0 2px 8px #000}
+#msg{position:absolute;left:0;right:0;bottom:calc(148px + env(safe-area-inset-bottom));text-align:center;font-size:27px;font-weight:1000;text-shadow:0 4px 22px #000,0 2px 6px #000;pointer-events:none;opacity:0;transition:opacity .18s;z-index:15;padding:0 12px}
+#midnight{position:absolute;inset:0;z-index:28;display:none;align-items:center;justify-content:center;text-align:center;pointer-events:none;background:radial-gradient(circle at 50% 42%,rgba(3,4,12,.12),rgba(3,4,12,.55) 78%)}
+#midnightTime{font-size:64px;font-weight:1000;color:#fff;text-shadow:0 6px 34px #000;letter-spacing:2px}
+#midnightText{font-size:24px;font-weight:1000;color:#ffd60a;text-shadow:0 4px 24px #000;margin-top:8px}
 #dieterBubble{position:absolute;left:86px;top:24%;z-index:25;max-width:72%;background:#fff;color:#c4002f;font-weight:1000;font-size:19px;line-height:1.15;padding:13px 16px;border-radius:18px;box-shadow:0 10px 30px rgba(0,0,0,.55);display:none;transform:rotate(-2deg)}
 #dieterBubble:after{content:'';position:absolute;left:-12px;bottom:16px;border-width:9px 14px 9px 0;border-style:solid;border-color:transparent #fff transparent transparent}
 #dieterBubble.show{display:block;animation:dieterPop .18s ease-out}
@@ -56,10 +60,12 @@ td:last-child{text-align:right;font-weight:900}tr.me{color:#ffd60a}
 <div id="top"><div id="score">0</div><div id="time">60</div><div id="lives">♥♥♥</div></div>
 <div id="baby"><div id="babyFill"></div></div>
 <div id="babyLabel">BABY SCHLÄFT</div>
+<div id="windLabel">Wind: ruhig</div>
 <button id="soundBtn" onclick="toggleSound()" style="pointer-events:auto;background:rgba(18,24,56,.85);box-shadow:none;font-size:15px;padding:7px 13px;margin-top:8px">🔊 Ton</button>
 <button id="pauseBtn" onclick="togglePause()" style="pointer-events:auto;background:rgba(18,24,56,.85);box-shadow:none;font-size:15px;padding:7px 13px;margin-top:8px">⏸ Pause</button>
 </div>
 <div id="msg"></div><div id="dieterBubble"></div><div id="version"></div>
+<div id="midnight"><div><div id="midnightTime">23:59:57</div><div id="midnightText">Gleich ist es so weit...</div></div></div>
 <div id="updateBar" style="display:none;position:absolute;left:12px;right:12px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:20;background:linear-gradient(180deg,#1e2a5a,#101a45);border:1px solid #ffd60a;border-radius:18px;padding:14px;text-align:center;box-shadow:0 12px 36px rgba(0,0,0,.6)">
  <div style="font-weight:1000;color:#ffd60a">🎆 Neue Version verfügbar</div>
  <div class="small" style="margin:5px 0 11px">Ein Update für die Nachtwache ist bereit.</div>
@@ -95,18 +101,18 @@ td:last-child{text-align:right;font-weight:900}tr.me{color:#ffd60a}
 </div>
 
 <script>
-const VERSION='1.10.3';
+const VERSION='1.11.1';
 const GAME_URL=new URL('./',window.location.href).href;
 const RELEASES=[
+ ['1.11.1','Dieter spricht mit MP3 aus GitHub Action, Baby-Schrei als MP3, gefährlicher roter Rahmen'],
+ ['1.11.0','Status-Texte unten, Eichstätt-Sprüche, Countdown auf 0 Uhr, Windanzeige'],
  ['1.10.3','Endbild wieder Burg und Himmel, Baby tiefer und größer'],
- ['1.10.2','Zündschnur-Flamme Richtung korrigiert, Dieter-Sprechblase als HTML, Grantler-Stimme'],
- ['1.10.1','Startbild nur Himmel und Burg, Spielelemente erst nach Start-Animation, Neustart mit Cache-Busting'],
- ['1.10.0','End-Screen deckend, Überwachungsraketen, Super-Raketen, HowTo, Pause'],
- ['1.9.1','Dieter schimpft mit Sprechblasen, Installations-Diagnose'],
+ ['1.10.2','Dieter-Sprechblase als HTML'],
+ ['1.10.1','Startbild nur Himmel und Burg, Neustart mit Cache-Busting'],
+ ['1.10.0','Überwachungsraketen, Super-Raketen, HowTo, Pause'],
+ ['1.9.1','Dieter schimpft, Installations-Diagnose'],
  ['1.9.0','Baby zwischen roter Linie und Raketenstart'],
  ['1.8.4','Update-Zündschnur'],
- ['1.8.3','Burg-Startanimation, End-Animation immer'],
- ['1.8.2','Burg-Hintergrund, Rekord-Feuerwerk'],
  ['1.8.0','PWA-Update, Urkunde, Finale'],
  ['1.7.0','PWA installieren, offline, Urkunde per WhatsApp'],
  ['1.6.0','Rote Linie ist Baby-Lautstärke'],
@@ -158,6 +164,28 @@ function showBurgIntro(done){
  }
  splash.onclick=finish;
  introTimer=setTimeout(finish,2200);
+}
+function midnightCountdown(done){
+ let el=$('midnight'),time=$('midnightTime'),text=$('midnightText');
+ el.style.display='flex';
+ let steps=[
+  ['23:59:57','Gleich ist es so weit...'],
+  ['23:59:58','Eichstätt hält den Atem an...'],
+  ['23:59:59','Das Baby schläft noch...'],
+  ['0:00','🎆 FROHES NEUES JAHR! 🎆'],
+ ];
+ let i=0;
+ function next(){
+  if(i>=steps.length){el.style.display='none';done();return}
+  time.textContent=steps[i][0];text.textContent=steps[i][1];
+  time.style.color=i===3?'#ffd60a':'#fff';
+  time.style.transform='scale(1.12)';
+  setTimeout(()=>time.style.transform='scale(1)',160);
+  sHit(i+2);
+  if(navigator.vibrate)navigator.vibrate(i===3?[60,40,120]:35);
+  i++;setTimeout(next,i===4?950:720);
+ }
+ next();
 }
 
 /* PWA INSTALLIEREN */
@@ -237,8 +265,35 @@ let babyAwakeUntil=0,lastBabyState='sleep',dieterText='',dieterTextUntil=0,diete
 let finaleAnnounced=false,hiddenAt=0,partyUntil=0,versionTaps=0,endAnim=null,session=0;
 let finalScore=null,finalCombo=0,chainActive=false;
 let soundOn=localStorage.getItem('nachtwache_sound')!=='aus';
-const DIETER_SPRUECHE=['RUHE DA UNTEN!','MEIN DACH!','ICH RUF DIE POLIZEI!','DAS BABY!!','WER WAR DAS?!','SILVESTER IST VORBEI!','MEINE FENSTER!','DAS WAR KNAPP!','ICH HAB ALLES GESEHEN!','ORDNUNGSAMT!','MEIN AUTO!','WER ZAHLT DAS?!'];
-let lastDieterSpruch='',dieterBubbleTimer=null;
+const DIETER_SPRUECHE=[
+ {text:'RUHE DA UNTEN!',file:'dieter/ruhe.mp3'},
+ {text:'MEIN DACH!',file:'dieter/dach.mp3'},
+ {text:'ICH RUF DIE POLIZEI!',file:'dieter/polizei.mp3'},
+ {text:'DAS BABY!!',file:'dieter/baby.mp3'},
+ {text:'WER WAR DAS?!',file:'dieter/wer.mp3'},
+ {text:'SILVESTER IST VORBEI!',file:'dieter/silvester.mp3'},
+ {text:'MEINE FENSTER!',file:'dieter/fenster.mp3'},
+ {text:'DAS WAR KNAPP!',file:'dieter/knapp.mp3'},
+ {text:'ICH HAB ALLES GESEHEN!',file:'dieter/gesehen.mp3'},
+ {text:'ORDNUNGSAMT!',file:'dieter/ordnungsamt.mp3'},
+ {text:'MEIN AUTO!',file:'dieter/auto.mp3'},
+ {text:'WER ZAHLT DAS?!',file:'dieter/zahlt.mp3'},
+ {text:'DA FLIEGT DER BISCHOF AUS DEM BETT!',file:'dieter/bischof.mp3'},
+ {text:'DIE WILLIBALDSBURG WACKELT!',file:'dieter/willibaldsburg.mp3'},
+ {text:'IN DER ALTMÜHL LANDEN DIE!',file:'dieter/altmuehl.mp3'},
+ {text:'DER DOM GLOCKT SCHON VON ALLEIN!',file:'dieter/dom.mp3'},
+ {text:'AM RESIDENZPLATZ IST KEIN PLATZ MEHR!',file:'dieter/residenzplatz.mp3'},
+ {text:'DIE UNI HAT FERIEN, RUHE!',file:'dieter/uni.mp3'},
+ {text:'MEINE KATZE SITZT IM BEICHTSTUHL!',file:'dieter/katze.mp3'},
+ {text:'DAS HÖRT MAN BIS NACH DOLLNSTEIN!',file:'dieter/dollnstein.mp3'},
+ {text:'DER MORTUARIUM-GEIST IST WACH!',file:'dieter/mortuarium.mp3'},
+ {text:'AUF DER BURG GEHT DAS LICHT AN!',file:'dieter/burglicht.mp3'},
+ {text:'DIE ALTMÜHL KOCHT BALD!',file:'dieter/altmuehlkocht.mp3'},
+ {text:'ICH MELD DAS DEM LANDRAT!',file:'dieter/landrat.mp3'},
+ {text:'WECK JA DAS BABY NICHT!',file:'dieter/weck.mp3'},
+ {text:'OK, DAS WAR GUT!',file:'dieter/gut.mp3'},
+];
+let lastDieterSpruch='',dieterBubbleTimer=null,dieterAudio=null;
 function showDieterBubble(text,duration){
  let el=$('dieterBubble');
  el.textContent=text;
@@ -249,36 +304,100 @@ function showDieterBubble(text,duration){
 function hideDieterBubble(){
  clearTimeout(dieterBubbleTimer);
  $('dieterBubble').classList.remove('show');
- if(window.speechSynthesis)speechSynthesis.cancel();
+ stopDieterVoice();
+ if(dieterAudio){dieterAudio.pause();dieterAudio.currentTime=0}
+}
+function playDieterFile(file,text){
+ if(!soundOn)return;
+ if(!file){dieterVoice(text);return}
+ try{
+  if(dieterAudio){dieterAudio.pause();dieterAudio.currentTime=0}
+  dieterAudio=new Audio(file);
+  dieterAudio.volume=1;
+  dieterAudio.play().catch(()=>dieterVoice(text));
+ }catch(e){dieterVoice(text)}
+}
+
+/* SYNTHETISCHE GRANTLER-STIMME ALS ERSATZ */
+let dieterNodes=[];
+function stopDieterVoice(){
+ dieterNodes.forEach(n=>{try{n.stop()}catch(e){}});
+ dieterNodes=[];
 }
 function dieterVoice(text){
- if(!soundOn||!window.speechSynthesis)return;
- try{
-  speechSynthesis.cancel();
-  let u=new SpeechSynthesisUtterance(text);
-  u.lang='de-DE';u.pitch=0.25;u.rate=0.82;u.volume=1;
-  let voices=speechSynthesis.getVoices();
-  let voice=
-   voices.find(v=>v.lang&&v.lang.startsWith('de')&&/male|mann|hans|stefan|markus|yannick/i.test(v.name))||
-   voices.find(v=>v.lang&&v.lang.startsWith('de'));
-  if(voice)u.voice=voice;
-  speechSynthesis.speak(u);
- }catch(e){}
+ if(!soundOn||!AC)return;
+ stopDieterVoice();
+ const t0=AC.currentTime+0.03;
+ const clean=text.toLowerCase().replace(/[^a-zäöüß ]/g,'');
+ const words=clean.split(/\s+/).filter(Boolean);
+ const vowels={a:[730,1090],e:[530,1840],i:[270,2290],o:[570,840],u:[300,870],ä:[660,1720],ö:[500,1500],ü:[320,1650]};
+ const shaper=AC.createWaveShaper();
+ const curve=new Float32Array(256);
+ for(let i=0;i<256;i++){let v=i/128-1;curve[i]=Math.tanh(v*2.4)}
+ shaper.curve=curve;
+ const voiceGain=AC.createGain();voiceGain.gain.value=.9;
+ shaper.connect(voiceGain);out(voiceGain,.22);
+ let time=t0;
+ words.forEach((word,wi)=>{
+  const syllables=word.match(/[^aeiouäöü]*[aeiouäöü]+(?:[^aeiouäöü](?![aeiouäöü]))?/g)||[word];
+  syllables.forEach((syl,si)=>{
+   const vowel=[...syl].find(ch=>vowels[ch])||'a';
+   const dur=.13+Math.min(syl.length,6)*.018+(si===syllables.length-1?.035:0);
+   const stress=wi===0||syl.length>3;
+   const f0=(stress?118:96)+Math.random()*14-si*5;
+   const osc=AC.createOscillator();osc.type='sawtooth';
+   osc.frequency.setValueAtTime(f0*1.18,time);
+   osc.frequency.exponentialRampToValueAtTime(f0,time+dur*.45);
+   osc.frequency.exponentialRampToValueAtTime(f0*.82,time+dur);
+   const sub=AC.createOscillator();sub.type='square';
+   sub.frequency.setValueAtTime(f0/2,time);
+   sub.frequency.exponentialRampToValueAtTime(f0*.42,time+dur);
+   const g=AC.createGain();
+   g.gain.setValueAtTime(.0001,time);
+   g.gain.exponentialRampToValueAtTime(stress?.34:.24,time+.025);
+   g.gain.setValueAtTime(stress?.3:.21,time+dur*.62);
+   g.gain.exponentialRampToValueAtTime(.0001,time+dur);
+   const [f1,f2]=vowels[vowel];
+   [[f1,7,.9],[f2,9,.55],[2600,6,.16]].forEach(([freq,q,amp])=>{
+    const bp=AC.createBiquadFilter();
+    bp.type='bandpass';bp.frequency.value=freq;bp.Q.value=q;
+    const bg=AC.createGain();bg.gain.value=amp;
+    osc.connect(bp).connect(bg).connect(g);
+   });
+   const subGain=AC.createGain();subGain.gain.value=.16;
+   sub.connect(subGain).connect(g);
+   g.connect(shaper);
+   if(/[szschf]/.test(syl)){
+    const n=AC.createBufferSource();n.buffer=noiseBuf(dur);
+    const hp=AC.createBiquadFilter();hp.type='highpass';hp.frequency.value=3800;
+    const ng=AC.createGain();
+    ng.gain.setValueAtTime(.0001,time);
+    ng.gain.exponentialRampToValueAtTime(.035,time+.02);
+    ng.gain.exponentialRampToValueAtTime(.0001,time+dur);
+    n.connect(hp).connect(ng).connect(shaper);
+    n.start(time);n.stop(time+dur+.02);dieterNodes.push(n);
+   }
+   osc.start(time);osc.stop(time+dur+.02);
+   sub.start(time);sub.stop(time+dur+.02);
+   dieterNodes.push(osc,sub);
+   time+=dur+.018;
+  });
+  time+=.075;
+ });
 }
-if(window.speechSynthesis){
- speechSynthesis.getVoices();
- speechSynthesis.onvoiceschanged=()=>speechSynthesis.getVoices();
-}
-function dieterSchimpft(duration=2200,text){
- let spruch=text;
- if(!spruch){
+function dieterSchimpft(duration=2200,forcedText){
+ let spruch;
+ if(forcedText){
+  spruch=DIETER_SPRUECHE.find(s=>s.text===forcedText)||{text:forcedText};
+ }else{
   do{spruch=DIETER_SPRUECHE[Math.floor(Math.random()*DIETER_SPRUECHE.length)]}
-  while(spruch===lastDieterSpruch&&DIETER_SPRUECHE.length>1);
+  while(spruch.text===lastDieterSpruch&&DIETER_SPRUECHE.length>1);
  }
- lastDieterSpruch=spruch;dieterText=spruch;
- dieterDuration=duration;dieterTextUntil=performance.now()+duration;
- showDieterBubble(spruch,duration);
- dieterVoice(spruch);
+ lastDieterSpruch=spruch.text;dieterText=spruch.text;
+ dieterDuration=Math.max(duration,Math.min(4200,spruch.text.length*82));
+ dieterTextUntil=performance.now()+dieterDuration;
+ showDieterBubble(spruch.text,dieterDuration);
+ playDieterFile(spruch.file,spruch.text);
 }
 function togglePause(){
  if(!playing)return;
@@ -408,7 +527,11 @@ function toggleSound(){
  soundOn=!soundOn;localStorage.setItem('nachtwache_sound',soundOn?'an':'aus');
  $('soundBtn').textContent=soundOn?'🔊 Ton':'🔇 Stumm';
  if(master)master.gain.value=soundOn?.95:0;
- if(!soundOn&&window.speechSynthesis)speechSynthesis.cancel();
+ if(!soundOn){
+  stopDieterVoice();
+  if(dieterAudio)dieterAudio.pause();
+  if(babyAudio)babyAudio.pause();
+ }
 }
 function initAudio(){
  if(AC)return;AC=new(window.AudioContext||window.webkitAudioContext)();
@@ -506,14 +629,54 @@ function sCrowd(happy){
  g.gain.exponentialRampToValueAtTime(.001,t+(happy?1.2:.8));
  s.connect(f).connect(g);out(g,.45);s.start(t);
 }
+let babyAudio=null;
 function sBaby(){
+ if(!soundOn)return;
+ try{
+  if(babyAudio){babyAudio.pause();babyAudio.currentTime=0}
+  babyAudio=new Audio('baby-schrei.mp3');
+  babyAudio.volume=1;
+  babyAudio.play().catch(()=>sBabySynth());
+ }catch(e){sBabySynth()}
+ if(navigator.vibrate)navigator.vibrate([80,50,80,50,160]);
+}
+function sBabySynth(){
  if(!AC)return;
- [880,1174,880,1318].forEach((fr,i)=>setTimeout(()=>{
-  const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();
-  o.type='sine';o.frequency.setValueAtTime(fr,t);o.frequency.linearRampToValueAtTime(fr*1.18,t+.16);
-  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.09,t+.04);g.gain.exponentialRampToValueAtTime(.0001,t+.24);
-  o.connect(g);out(g,.35);o.start(t);o.stop(t+.26);
- },i*230));
+ const t0=AC.currentTime;
+ for(let cry=0;cry<4;cry++){
+  const start=t0+cry*.52;
+  const osc=AC.createOscillator();osc.type='sawtooth';
+  const base=720+cry*70;
+  osc.frequency.setValueAtTime(base*.82,start);
+  osc.frequency.exponentialRampToValueAtTime(base*1.28,start+.13);
+  osc.frequency.exponentialRampToValueAtTime(base*.94,start+.34);
+  osc.frequency.exponentialRampToValueAtTime(base*.72,start+.46);
+  const vib=AC.createOscillator();vib.frequency.value=28+cry*3;
+  const vibGain=AC.createGain();vibGain.gain.value=26;
+  vib.connect(vibGain).connect(osc.frequency);
+  const g=AC.createGain();
+  g.gain.setValueAtTime(.0001,start);
+  g.gain.exponentialRampToValueAtTime(.16,start+.05);
+  g.gain.setValueAtTime(.13,start+.3);
+  g.gain.exponentialRampToValueAtTime(.0001,start+.48);
+  [[1050,6,.8],[2100,8,.45],[3200,7,.18]].forEach(([freq,q,amp])=>{
+   const bp=AC.createBiquadFilter();
+   bp.type='bandpass';bp.frequency.value=freq;bp.Q.value=q;
+   const bg=AC.createGain();bg.gain.value=amp;
+   osc.connect(bp).connect(bg).connect(g);
+  });
+  out(g,.3);
+  osc.start(start);osc.stop(start+.5);
+  vib.start(start);vib.stop(start+.5);
+  const breath=AC.createBufferSource();breath.buffer=noiseBuf(.16);
+  const bf=AC.createBiquadFilter();bf.type='bandpass';bf.frequency.value=1600;bf.Q.value=1.2;
+  const bg2=AC.createGain();
+  bg2.gain.setValueAtTime(.0001,start+.46);
+  bg2.gain.exponentialRampToValueAtTime(.05,start+.52);
+  bg2.gain.exponentialRampToValueAtTime(.0001,start+.62);
+  breath.connect(bf).connect(bg2);out(bg2,.2);
+  breath.start(start+.46);
+ }
 }
 function sHit(n){if(!AC)return;const notes=[523,587,659,784,880,1046,1174],t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();
  o.type='triangle';o.frequency.value=notes[Math.min(Math.max(n,0),6)];
@@ -542,7 +705,7 @@ function goHome(){
  rockets=[];score=0;combo=0;lives=3;baby=100;mood=0;
  dieterTextUntil=0;babyAwakeUntil=0;slowUntil=0;waveUntil=0;dieterUntil=0;
  pool.forEach(p=>p.alive=false);smoke.forEach(s=>s.alive=false);
- hideDieterBubble();
+ hideDieterBubble();$('midnight').style.display='none';
  $('hud').style.display='none';$('version').style.display='none';$('msg').style.opacity=0;
  $('time').textContent='60';showStart();
 }
@@ -572,7 +735,6 @@ function showEnd(reason){
  let result=finalScore??score;
  gameVisible=false;hideDieterBubble();
  $('hud').style.display='none';$('version').style.display='none';$('msg').style.opacity=0;
- /* Endbild: wieder Burg und Himmel wie beim Start */
  $('overlay').style.background='linear-gradient(180deg,rgba(3,4,12,.18),rgba(3,4,12,.42) 55%,rgba(3,4,12,.88))';
  $('box').className='box endBox';
  $('box').innerHTML=
@@ -744,7 +906,6 @@ function checkBabyAwake(){
   babyAwakeUntil=performance.now()+2600;
   dieterSchimpft(1600);
   showMsg('BABY SCHREIT!','#ff3355');sBaby();
-  if(navigator.vibrate)navigator.vibrate([70,40,70,40,140]);
   setTimeout(()=>{
    if(playing&&session===mySession)endGame('Das Baby schreit. Die Nacht ist vorbei.');
   },1650);
@@ -758,6 +919,8 @@ function hud(){
  $('lives').textContent='♥'.repeat(Math.max(lives,0))+'♡'.repeat(Math.max(3-lives,0));
  $('babyFill').style.width=Math.max(baby,0)+'%';
  $('babyLabel').textContent=baby>65?'BABY SCHLÄFT • SCHNARCHT':baby>35?'BABY WIRD UNRUHIG':'BABY WACH • SCHREIT';
+ let strength=Math.abs(wind);
+ $('windLabel').textContent=strength<.25?'Wind: ruhig':wind>0?'Wind: → '+(strength<.8?'leicht':'stark'):'Wind: ← '+(strength<.8?'leicht':'stark');
 }
 function setMood(d){mood=Math.max(-1,Math.min(1,mood+d))}
 
@@ -792,7 +955,6 @@ let babyCanvas=null,babyReady=false,dieterCanvas=null,dieterReady=false;
 loadSprite('baby.jpg',c=>{babyCanvas=c;babyReady=true});
 loadSprite('Dieter.jpg',c=>{dieterCanvas=c;dieterReady=true});
 
-/* BABY TIEFER UND GRÖSSER */
 let cradleAngle=0,cradleVel=0,lastFlash=0,babyBounce=0;
 function drawBaby(t,dt){
  let bx=W/2;
@@ -892,14 +1054,36 @@ function drawDieter(t){
 }
 function drawRedAlert(t){
  if(t>babyAwakeUntil&&baby>=35)return;
- let strength=t<babyAwakeUntil?1:.45;
- let pulse=(0.5+Math.sin(t/130)*0.5)*strength;
- let g=x.createRadialGradient(W/2,H/2,Math.min(W,H)*.34,W/2,H/2,Math.max(W,H)*.72);
+ let strength=t<babyAwakeUntil?1:.55;
+ let pulse=(0.5+Math.sin(t/95)*0.5)*strength;
+ let blink=Math.sin(t/110)>0;
+ let g=x.createRadialGradient(W/2,H/2,Math.min(W,H)*.3,W/2,H/2,Math.max(W,H)*.72);
  g.addColorStop(0,'rgba(217,4,41,0)');
- g.addColorStop(1,`rgba(217,4,41,${0.16+pulse*0.34})`);
+ g.addColorStop(.72,`rgba(217,4,41,${0.08+pulse*0.16})`);
+ g.addColorStop(1,`rgba(160,0,25,${0.34+pulse*0.42})`);
  x.fillStyle=g;x.fillRect(0,0,W,H);
- x.strokeStyle=`rgba(255,51,85,${0.35+pulse*0.6})`;
- x.lineWidth=6+pulse*7;x.strokeRect(3,3,W-6,H-6);
+ x.save();
+ x.strokeStyle=blink?'#ff1744':'#ff6b81';
+ x.lineWidth=10+pulse*10;
+ x.shadowColor='#ff1744';x.shadowBlur=24+pulse*26;
+ x.strokeRect(5,5,W-10,H-10);
+ x.restore();
+ x.fillStyle=blink?'#ff1744':'#ffd60a';
+ let tooth=22;
+ for(let px=0;px<W;px+=tooth){
+  x.beginPath();x.moveTo(px,0);x.lineTo(px+tooth/2,16+pulse*8);x.lineTo(px+tooth,0);x.fill();
+  x.beginPath();x.moveTo(px,H);x.lineTo(px+tooth/2,H-16-pulse*8);x.lineTo(px+tooth,H);x.fill();
+ }
+ for(let py=0;py<H;py+=tooth){
+  x.beginPath();x.moveTo(0,py);x.lineTo(16+pulse*8,py+tooth/2);x.lineTo(0,py+tooth);x.fill();
+  x.beginPath();x.moveTo(W,py);x.lineTo(W-16-pulse*8,py+tooth/2);x.lineTo(W,py+tooth);x.fill();
+ }
+ if(blink){
+  x.fillStyle='#fff';x.font='1000 21px system-ui';x.textAlign='center';
+  x.shadowColor='#ff1744';x.shadowBlur=18;
+  x.fillText('⚠ BABY WACH ⚠',W/2,42);
+  x.shadowBlur=0;x.textAlign='left';
+ }
 }
 
 /* RAKETEN */
@@ -1145,8 +1329,8 @@ function startGame(){
  pool.forEach(p=>p.alive=false);smoke.forEach(s=>s.alive=false);
  hideDieterBubble();
  playing=true;
- endAt=performance.now()+2200+450+2500+60000;
- spawnAt=performance.now()+2200+450+2650;
+ endAt=performance.now()+2200+450+3200+2500+60000;
+ spawnAt=performance.now()+2200+450+3200+2650;
  wind=(Math.random()-.5)*1.6;
  $('overlay').style.display='none';
  $('hud').style.display='none';$('version').style.display='none';
@@ -1155,15 +1339,15 @@ function startGame(){
   gameVisible=true;
   $('hud').style.display='block';$('version').style.display='block';
   hud();
-  let now=performance.now();
-  dieterText='WECK JA DAS BABY NICHT!';
-  dieterDuration=2500;dieterTextUntil=now+2500;
-  showDieterBubble(dieterText,2500);
-  dieterVoice(dieterText);
-  endAt=now+2500+60000;spawnAt=now+2650;
-  setTimeout(()=>{
-   if(playing&&session===mySession)showMsg('SCHÜTZE EICHSTÄTT','#ffd60a');
-  },2550);
+  midnightCountdown(()=>{
+   if(!playing||session!==mySession)return;
+   let now=performance.now();
+   dieterSchimpft(2500,'WECK JA DAS BABY NICHT!');
+   endAt=now+2500+60000;spawnAt=now+2650;
+   setTimeout(()=>{
+    if(playing&&session===mySession)showMsg('SCHÜTZE EICHSTÄTT','#ffd60a');
+   },2550);
+  });
  });
 }
 function endGame(reason){
@@ -1171,7 +1355,7 @@ function endGame(reason){
  let mySession=session;
  finalScore=score;finalCombo=bestCombo;
  rockets=[];chainActive=false;
- hideDieterBubble();
+ hideDieterBubble();$('midnight').style.display='none';
  $('overlay').style.display='none';
  $('hud').style.display='none';$('version').style.display='none';$('msg').style.opacity=0;
  dieterTextUntil=0;babyAwakeUntil=0;slowUntil=0;flash=0;shake=0;
@@ -1231,13 +1415,11 @@ function loop(t){
   else if(fpsAvg<50)quality=Math.max(.42,quality-.07);
   else if(fpsAvg>57&&quality<.9)quality=Math.min(.9,quality+.06);
  }
-
  if(!gameVisible&&!endAnim){
   if(bg)x.drawImage(bg,0,0);
   requestAnimationFrame(loop);
   return;
  }
-
  if(playing&&!paused){
   mood*=Math.pow(.55,dt);
   let target=H*.68-mood*H*.085-(t<dieterUntil?H*.055:0);
@@ -1263,7 +1445,7 @@ function loop(t){
    spawnRocket();
    if(elapsed>34&&Math.random()<.4)spawnRocket();
    spawnAt=performance.now()+interval*(.72+Math.random()*.55);
-   if(Math.random()<.14)wind=(Math.random()-.5)*2.2;
+   if(Math.random()<.14){wind=(Math.random()-.5)*2.2;hud()}
   }
   baby=Math.min(100,baby+dt*1.15);
   if(fc%20===0)hud();
@@ -1464,7 +1646,6 @@ function applyUpdate(){
  function frame(now){
   let p=Math.min((now-start)/duration,1);
   circle.style.strokeDashoffset=String(-circumference*p);
-  /* Flamme gegen den Uhrzeigersinn, passend zum Balken */
   let angle=-Math.PI/2-p*Math.PI*2,radius=84;
   spark.style.left=(110+Math.cos(angle)*radius)+'px';
   spark.style.top=(110+Math.sin(angle)*radius)+'px';
