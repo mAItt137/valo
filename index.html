@@ -27,6 +27,9 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 #controls{position:absolute;left:0;right:0;bottom:calc(10px + env(safe-area-inset-bottom));z-index:16;display:none;justify-content:space-between;padding:0 12px;pointer-events:none}
 #controls button{pointer-events:auto;width:48px;height:48px;border-radius:50%;padding:0;font-size:20px;background:rgba(18,24,56,.72);box-shadow:0 6px 20px rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.25)}
 #msg{position:absolute;left:0;right:0;bottom:calc(148px + env(safe-area-inset-bottom));text-align:center;font-size:27px;font-weight:1000;text-shadow:0 4px 22px #000,0 2px 6px #000;pointer-events:none;opacity:0;transition:opacity .18s;z-index:15;padding:0 12px}
+.jp{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px;pointer-events:auto}
+#jpTip{position:absolute;left:50%;bottom:calc(76px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:35;max-width:88%;background:linear-gradient(180deg,#fff8dc,#ffe4b5);color:#7f1d1d;border:2px solid #dc2626;border-radius:16px;padding:12px 16px;font-weight:1000;text-align:center;box-shadow:0 12px 34px rgba(0,0,0,.5);display:none}
+#jpTip small{display:block;color:#991b1b;font-weight:700;margin-top:3px}
 #midnight{position:absolute;inset:0;z-index:28;display:none;align-items:center;justify-content:center;text-align:center;pointer-events:none;background:radial-gradient(circle at 50% 42%,rgba(3,4,12,.12),rgba(3,4,12,.55) 78%)}
 #midnightTime{font-size:64px;font-weight:1000;color:#fff;text-shadow:0 6px 34px #000;letter-spacing:2px}
 #midnightText{font-size:24px;font-weight:1000;color:#ffd60a;text-shadow:0 4px 24px #000;margin-top:8px}
@@ -80,7 +83,7 @@ td:last-child{text-align:right;font-weight:900}tr.me{color:#ffd60a}
 <button id="soundBtn" onclick="toggleSound()">🔊</button>
 <button id="pauseBtn" onclick="togglePause()">⏸</button>
 </div>
-<div id="msg"></div><div id="dieterBubble"></div><div id="version"></div>
+<div id="msg"></div><div id="jpTip"></div><div id="dieterBubble"></div><div id="version"></div>
 <div id="midnight"><div><div id="midnightTime">23:59:57</div><div id="midnightText">Gleich ist es so weit...</div></div></div>
 <div id="updateBar" style="display:none;position:absolute;left:12px;right:12px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:20;background:linear-gradient(180deg,#1e2a5a,#101a45);border:1px solid #ffd60a;border-radius:18px;padding:14px;text-align:center">
  <div style="font-weight:1000;color:#ffd60a">🎆 Neue Version verfügbar</div>
@@ -105,12 +108,45 @@ td:last-child{text-align:right;font-weight:900}tr.me{color:#ffd60a}
 </div>
 
 <script>
-const VERSION='1.15.0';
+const VERSION='1.16.1';
 const GAME_URL=new URL('./',window.location.href).href;
 const $=id=>document.getElementById(id);
 function escapeHTML(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 
-/* おみくじ */
+const JP_DICT={
+ '花火':'Hanabi = Feuerwerk, wörtlich Feuer-Blume',
+ '花火大会':'Hanabi Taikai = großes Feuerwerksfest',
+ 'おみくじ':'Omikuji = Glückszettel am Schrein',
+ '大吉':'Daikichi = großes Glück','吉':'Kichi = Glück',
+ '中吉':'Chukichi = mittleres Glück','小吉':'Shokichi = kleines Glück',
+ '末吉':'Suekichi = spätes Glück','凶':'Kyo = Unglück, aber nur heute',
+ '段位':'Dan-i = Rangstufe','花火名人':'Hanabi Meijin = Feuerwerks-Meister',
+ '八段':'Hachidan = 8. Dan','六段':'Rokudan = 6. Dan','四段':'Yondan = 4. Dan',
+ '二段':'Nidan = 2. Dan','初段':'Shodan = 1. Dan','一級':'Ikkyu = 1. Kyu',
+ '見習い':'Minarai = Lehrling','太鼓':'Taiko = japanische Trommel',
+ '桜':'Sakura = Kirschblüte','桜吹雪':'Sakura Fubuki = Kirschblüten-Schneesturm',
+ '集中':'Shuchu = Konzentration, Fokus',
+ '割物':'Warimono = kugelförmige Feuerwerksbombe',
+ '冠':'Kamuro = goldene Weide mit langen Funkenhaaren',
+ '千輪':'Senrin = tausend Ringe, viele kleine Explosionen',
+ '枝垂れ':'Shidare = herabhängende Weide',
+ '仕掛け':'Shikake = Boden-Feuerwerk, Niagara-Wasserfall',
+ '尺玉':'Shakudama = riesige Feuerwerkskugel',
+ 'たまや':'Tamaya! = traditioneller Ruf beim Feuerwerk',
+ 'かぎや':'Kagiya! = traditioneller Ruf beim Feuerwerk',
+ '夜空':'Yozora = Nachthimmel','夏祭り':'Natsumatsuri = Sommerfest'
+};
+function jp(word){return `<span class="jp" data-jp="${word}">${word}</span>`}
+let jpTipTimer=null;
+document.addEventListener('click',e=>{
+ const el=e.target.closest('.jp');if(!el)return;
+ const word=el.dataset.jp,tip=$('jpTip');
+ tip.innerHTML=`${word}<small>${JP_DICT[word]||'Japanisch'}</small>`;
+ tip.style.display='block';
+ clearTimeout(jpTipTimer);
+ jpTipTimer=setTimeout(()=>tip.style.display='none',3400);
+});
+
 function omikuji(){
  const d=new Date(),seed=d.getFullYear()*372+(d.getMonth()+1)*31+d.getDate();
  const list=[
@@ -133,6 +169,10 @@ function rankFor(score){
  if(score>=2000)return '一級 1. KYU';
  return '見習い LEHRLING';
 }
+function rankHTML(score){
+ const parts=rankFor(score).split(' ');
+ return jp(parts[0])+' '+parts.slice(1).join(' ');
+}
 
 let showHow=false,showReleases=false;
 function toggleHow(){showHow=!showHow;showStart()}
@@ -143,21 +183,24 @@ function howHTML(){
  <b>🎯 Ziel:</b> 60 Sekunden Eichstätt schützen.<br>
  <b>👶 Baby:</b> Explosionen unter der roten Linie wecken es.<br>
  <b>🔥 Risiko:</b> Knapp darüber x2, extrem knapp PERFEKT x3.<br>
- <b>🥁 太鼓:</b> PERFEKT gibt Taiko, Schockwelle und kurzen Fokus.<br>
- <b>🌸 桜:</b> Ab Combo 10 blüht Eichstätt.<br>
- <b>🧨 Böller:</b> Extra laut. <b>💤 Blindgänger:</b> Zündet verzögert.<br>
- <b>🤫 Leise:</b> Beruhigt das Baby. <b>★ Gold:</b> Bonus und Leben.<br>
- <b>👁️ Überwachung:</b> 2 Treffer. <b>🌈 Super:</b> Sprengt alles über der Linie.<br>
- <b>⏰ Zeit:</b> +4 Sekunden und Zeitlupe.
+ <b>${jp('太鼓')}:</b> PERFEKT gibt Taiko, Schockwelle und Fokus.<br>
+ <b>${jp('桜')}:</b> Ab Combo 10 blüht Eichstätt.<br>
+ <b>${jp('割物')} Warimono:</b> Perfekte Kugel.<br>
+ <b>${jp('冠')} Kamuro:</b> Goldene Weide.<br>
+ <b>${jp('千輪')} Senrin:</b> Tausend Ringe.<br>
+ <b>${jp('たまや')} / ${jp('かぎや')}:</b> Rufe beim Feuerwerk.<br>
+ <b>🧨 Böller:</b> Extra laut. <b>💤 Blindgänger:</b> Verzögert.<br>
+ <b>🤫 Leise:</b> Beruhigt Baby. <b>★ Gold:</b> Bonus und Leben.<br>
+ Japanische Wörter antippen = Übersetzung.
  </div>`;
 }
 function releaseHTML(){
  if(!showReleases)return '';
- return `<div class="howto"><b>1.15.0</b> おみくじ, 段位, 太鼓, 桜吹雪, Dieter-Boss, Fokus<br>
- <b>1.14.0</b> 60+ Dieter-Sprüche ohne Wiederholung, Risiko, Combo, neue Raketen<br>
- <b>1.13.0</b> Gemeinsame Bestenliste über MQTT<br>
- <b>1.12.0</b> Hochformat, Querformat, Auflösungen<br>
- <b>1.11.1</b> Dieter MP3, Baby-Schrei, roter Rahmen</div>`;
+ return `<div class="howto"><b>1.16.1</b> Kunstwerk-Urkunde A4 mit Burg und Eichstätt-Fakt<br>
+ <b>1.16.0</b> ${jp('割物')}, ${jp('冠')}, ${jp('千輪')}, Übersetzungen<br>
+ <b>1.15.0</b> ${jp('おみくじ')}, ${jp('段位')}, ${jp('太鼓')}, ${jp('桜吹雪')}<br>
+ <b>1.14.0</b> 60+ Dieter-Sprüche ohne Wiederholung<br>
+ <b>1.13.0</b> Gemeinsame Bestenliste über MQTT</div>`;
 }
 
 let introTimer=null;
@@ -315,7 +358,7 @@ function togglePause(){
  else{let d=performance.now()-pauseAt;endAt+=d;spawnAt+=d;dieterTextUntil+=d;babyAwakeUntil+=d;slowUntil+=d;focusUntil+=d;waveUntil+=d;dieterUntil+=d;paused=false;$('pauseBtn').textContent='⏸'}
 }
 let stats=null;
-function resetStats(){stats={exploded:0,deflected:0,gold:0,heuler:0,zeit:0,watch:0,super:0,boeller:0,blind:0,leise:0,perfekt:0,crashes:0,babyMin:100}}
+function resetStats(){stats={exploded:0,deflected:0,gold:0,heuler:0,zeit:0,watch:0,super:0,boeller:0,blind:0,leise:0,warimono:0,kamuro:0,senrin:0,perfekt:0,crashes:0,babyMin:100}}
 resetStats();
 document.addEventListener('visibilitychange',()=>{
  if(!playing||paused)return;
@@ -544,7 +587,7 @@ function mergedBoard(){
 function boardHTML(me=-1){
  let b=mergedBoard();
  if(!b.length)return '<p class="small">Noch keine Nachtwache eingetragen.</p>';
- return '<table>'+b.map((e,i)=>`<tr class="${e.score===me?'me':''}"><td>${i+1}. ${escapeHTML(e.name)}</td><td>${rankFor(e.score).split(' ')[0]}</td><td>x${e.combo}</td><td>${e.score}</td></tr>`).join('')+'</table><p class="small">Gemeinsame Bestenliste • 段位</p>';
+ return '<table>'+b.map((e,i)=>`<tr class="${e.score===me?'me':''}"><td>${i+1}. ${escapeHTML(e.name)}</td><td>${jp(rankFor(e.score).split(' ')[0])}</td><td>x${e.combo}</td><td>${e.score}</td></tr>`).join('')+'</table><p class="small">Gemeinsame Bestenliste • '+jp('段位')+'</p>';
 }
 function publishBoard(){
  let payload=JSON.stringify({deviceId,updated:Date.now(),entries:getBoard().map(cleanEntry).filter(Boolean).slice(0,5)});
@@ -590,10 +633,13 @@ function showStart(){
  gameVisible=false;hideDieterBubble();
  $('hud').style.display='none';$('controls').style.display='none';$('version').style.display='none';$('msg').style.opacity=0;
  $('box').className='box';
- const [jp,romaji,text]=omikuji();
- $('box').innerHTML=`<div class="logo">NACHT-<br>WACHE</div><div class="sub">EICHSTÄTT • 花火</div>
- <div class="omikuji">⛩️ おみくじ ${jp} • ${romaji}<br><span style="font-size:13px">${text}</span></div>
- <div class="warn">👶 DAS BABY DARF NICHT AUFWACHEN!<br><span style="font-size:13px">Knapp über der roten Linie: PERFEKT x3 und 太鼓.</span></div>
+ const [jpWord,romaji,text]=omikuji();
+ $('box').innerHTML=`<div class="logo">NACHT-<br>WACHE</div>
+ <div class="sub">EICHSTÄTT • ${jp('花火')} ${jp('花火大会')}</div>
+ <div class="omikuji">⛩️ ${jp('おみくじ')} ${jp(jpWord)} • ${romaji}<br>
+ <span style="font-size:13px">${text}</span><br>
+ <span style="font-size:12px">Japanische Wörter antippen = Übersetzung</span></div>
+ <div class="warn">👶 DAS BABY DARF NICHT AUFWACHEN!<br><span style="font-size:13px">Knapp über der roten Linie: PERFEKT x3 und ${jp('太鼓')}.</span></div>
  ${boardHTML()}
  <button onclick="startGame()" style="margin-top:8px">SCHICHT STARTEN</button>
  <div style="margin-top:10px"><button onclick="toggleHow()" style="background:linear-gradient(180deg,#33407c,#1c2450);font-size:16px;padding:13px 24px">❓ HowTo ${showHow?'▲':'▼'}</button></div>
@@ -607,8 +653,9 @@ function showEnd(reason){
  $('hud').style.display='none';$('controls').style.display='none';$('version').style.display='none';$('msg').style.opacity=0;
  $('box').className='box endBox';
  $('box').innerHTML=`<div class="logo" style="font-size:44px">${result}</div>
- <div style="font-weight:1000;color:#ffd60a;font-size:20px">${rankFor(result)}</div>
- <p class="small">${escapeHTML(reason)}<br>Combo x${finalCombo} • Perfekt ${stats.perfekt} • おみくじ ${omikuji()[0]}</p>
+ <div style="font-weight:1000;color:#ffd60a;font-size:20px">${rankHTML(result)}</div>
+ <p class="small">${escapeHTML(reason)}<br>Combo x${finalCombo} • Perfekt ${stats.perfekt} • ${jp('おみくじ')} ${jp(omikuji()[0])}<br>
+ ${jp('割物')} ${stats.warimono} • ${jp('冠')} ${stats.kamuro} • ${jp('千輪')} ${stats.senrin}</p>
  <input id="name" maxlength="14" placeholder="Dein Name" value="${escapeHTML(localStorage.getItem('zisch_name')||'')}">
  <button onclick="saveScore()">EINTRAGEN</button>
  ${certificateButton()}${boardHTML()}${endButtons()}`;
@@ -621,49 +668,225 @@ function saveScore(){
  b.sort((a,b)=>b.score-a.score);b=b.slice(0,5);
  localStorage.setItem('nachtwache_board',JSON.stringify(b));publishBoard();
  $('box').innerHTML=`<div class="logo" style="font-size:44px">${result}</div>
- <div style="font-weight:1000;color:#ffd60a">${rankFor(result)}</div>
+ <div style="font-weight:1000;color:#ffd60a">${rankHTML(result)}</div>
  ${boardHTML(result)}${certificateButton()}${endButtons()}`;
 }
+
 function makeCertificate(){
- let result=finalScore??score,name=($('name')?.value||localStorage.getItem('zisch_name')||'Nachtwache').trim()||'Nachtwache';
- let c=document.createElement('canvas');c.width=1080;c.height=1350;let g=c.getContext('2d');
- let grad=g.createLinearGradient(0,0,0,1350);grad.addColorStop(0,'#0b1035');grad.addColorStop(.5,'#05070f');grad.addColorStop(1,'#2a0a2e');
- g.fillStyle=grad;g.fillRect(0,0,1080,1350);g.fillStyle='#fff';
- for(let i=0;i<220;i++){g.globalAlpha=.2+Math.random()*.8;g.fillRect(Math.random()*1080,Math.random()*760,3,3)}
- g.globalAlpha=1;
- const FW=['#ff3355','#ffd60a','#4cc9f0','#c77dff','#38b000','#ff8fa3'];
- function burst(cx,cy,r,color){g.strokeStyle=color;g.lineCap='round';
-  for(let i=0;i<42;i++){let a=i/42*Math.PI*2,len=r*(.55+Math.random()*.55);
-   g.globalAlpha=.55+Math.random()*.45;g.lineWidth=4;g.beginPath();
-   g.moveTo(cx+Math.cos(a)*r*.18,cy+Math.sin(a)*r*.18);g.lineTo(cx+Math.cos(a)*len,cy+Math.sin(a)*len);g.stroke()}
-  g.globalAlpha=1}
- burst(170,190,145,FW[0]);burst(915,165,160,FW[1]);burst(830,430,105,FW[2]);burst(235,455,95,FW[3]);
- for(let i=0;i<70;i++){
-  g.save();g.translate(Math.random()*1080,Math.random()*900);g.rotate(Math.random()*3);
-  g.fillStyle='rgba(255,183,213,.9)';g.beginPath();g.ellipse(0,0,10,6,0,0,7);g.fill();g.restore();
+ let result=finalScore??score;
+ let name=($('name')?.value||localStorage.getItem('zisch_name')||'Nachtwache').trim()||'Nachtwache';
+ let rank=rankFor(result);
+ let [omiWord,omiRomaji]=omikuji();
+ const FACTS=[
+  'Eichstätt gilt als kleinste Universitätsstadt Europas.',
+  'In der Willibaldsburg liegt das Jura-Museum mit einem originalen Archaeopteryx.',
+  'Die Schutzengelkirche hat 567 Engelsfiguren und Engelsdarstellungen.',
+  'Nach der Zerstörung 1634 wurde Eichstätt barock wieder aufgebaut.',
+  'Gabriel de Gabrieli prägte Eichstätt mit rund dreißig Gebäuden.',
+  'Der Residenzplatz ist einer der schönsten Rokoko-Plätze Bayerns.',
+  'Das Mortuarium am Dom entstand um 1500 und hat eine gewundene Säule.',
+  'Willibald wurde um 740 erster Bischof von Eichstätt.',
+  'Die Altmühl fließt in einer Schleife um die barocke Altstadt.',
+  'Am Blumenberg kann man im Kalkstein nach Fossilien suchen.',
+  'Der Hortus Eystettensis war ein berühmter botanischer Garten auf der Burg.',
+  'Eichstätt wurde 740 als „Eistatt“ erstmals urkundlich erwähnt.',
+  'Die Katholische Universität Eichstätt-Ingolstadt ist einzigartig in Deutschland.',
+  'Im Jura-Museum steht auch der Juravenator, ein seltener Raubdinosaurier.',
+  'Der tiefe Brunnen auf der Willibaldsburg reicht weit in den Fels.',
+  'Maurizio Pedetti vollendete den Residenzplatz im 18. Jahrhundert.',
+  'Die Willibaldsburg wacht seit Jahrhunderten über dem Altmühltal.',
+  'Solnhofener Plattenkalk machte die Region weltberühmt für Fossilien.'
+ ];
+ let seed=0;const seedText=name+result+new Date().toDateString();
+ for(let i=0;i<seedText.length;i++)seed=(seed*31+seedText.charCodeAt(i))>>>0;
+ const fact=FACTS[seed%FACTS.length];
+ const certNo='NW-'+String(seed%100000).padStart(5,'0');
+
+ let c=document.createElement('canvas');c.width=1240;c.height=1754;
+ let g=c.getContext('2d');const W=c.width,H=c.height;
+
+ let sky=g.createLinearGradient(0,0,0,H);
+ sky.addColorStop(0,'#050816');sky.addColorStop(.38,'#101a45');
+ sky.addColorStop(.68,'#2a0a2e');sky.addColorStop(1,'#05070f');
+ g.fillStyle=sky;g.fillRect(0,0,W,H);
+
+ for(let i=0;i<420;i++){
+  g.globalAlpha=.18+Math.random()*.82;
+  g.fillStyle=Math.random()<.12?'#ffe66d':'#ffffff';
+  let s=Math.random()<.06?4:2;
+  g.fillRect(Math.random()*W,Math.random()*980,s,s);
  }
- if(burgReady){g.globalAlpha=.5;g.drawImage(burgImg,0,920,1080,430);g.globalAlpha=1}
- g.strokeStyle='#ffd60a';g.lineWidth=10;g.strokeRect(36,36,1008,1278);
- if(babyReady)g.drawImage(babyCanvas,390,105,300,300);
- g.textAlign='center';g.fillStyle='#ffd60a';g.font='900 42px system-ui';g.fillText('✦ 花火 URKUNDE ✦',540,482);
- g.fillStyle='#fff';g.font='1000 82px system-ui';g.fillText('NACHTWACHE',540,562);
- g.fillStyle='#ffb7d5';g.font='900 40px system-ui';g.fillText(rankFor(result),540,622);
- g.fillStyle='#dbe4ff';g.font='600 34px system-ui';g.fillText('Verliehen an',540,684);
- g.fillStyle='#ffe66d';g.font='1000 66px system-ui';g.fillText(name.slice(0,18),540,754);
- g.fillStyle='#fff';g.font='1000 118px system-ui';g.fillText(result,540,888);
- g.fillStyle='#ffd60a';g.font='900 30px system-ui';g.fillText('★ PUNKTE • おみくじ '+omikuji()[0]+' ★',540,930);
- let kpis=[['Combo','x'+finalCombo],['Perfekt',stats.perfekt],['Raketen',stats.exploded],['Goldband',stats.gold],['Böller',stats.boeller],['Blindgänger',stats.blind],['Leise',stats.leise],['Einschläge',stats.crashes]];
+ g.globalAlpha=1;
+
+ let moonGlow=g.createRadialGradient(1015,205,10,1015,205,190);
+ moonGlow.addColorStop(0,'rgba(255,243,176,.75)');
+ moonGlow.addColorStop(1,'rgba(255,243,176,0)');
+ g.fillStyle=moonGlow;g.beginPath();g.arc(1015,205,190,0,7);g.fill();
+ g.fillStyle='#f5eeda';g.beginPath();g.arc(1015,205,58,0,7);g.fill();
+ g.fillStyle='#101a45';g.beginPath();g.arc(1042,188,52,0,7);g.fill();
+
+ if(burgReady){
+  let bw=W*1.18,bh=bw*(burgImg.height/burgImg.width);
+  let bx=(W-bw)/2,by=H-bh+40;
+  g.globalAlpha=.96;g.drawImage(burgImg,bx,by,bw,bh);g.globalAlpha=1;
+  let shade=g.createLinearGradient(0,by,0,H);
+  shade.addColorStop(0,'rgba(5,8,22,.05)');
+  shade.addColorStop(.45,'rgba(5,8,22,.18)');
+  shade.addColorStop(1,'rgba(5,8,22,.72)');
+  g.fillStyle=shade;g.fillRect(0,by,W,H-by);
+ }
+
+ const FW=['#ff3355','#ffd60a','#4cc9f0','#c77dff','#38b000','#ffb7d5','#ffffff'];
+ function burst(cx,cy,r,color,rays=54){
+  g.save();g.strokeStyle=color;g.lineCap='round';
+  for(let i=0;i<rays;i++){
+   let a=i/rays*Math.PI*2+Math.random()*.08;
+   let len=r*(.55+Math.random()*.58);
+   g.globalAlpha=.45+Math.random()*.55;
+   g.lineWidth=3+Math.random()*3;
+   g.beginPath();
+   g.moveTo(cx+Math.cos(a)*r*.16,cy+Math.sin(a)*r*.16);
+   g.quadraticCurveTo(cx+Math.cos(a)*len*.72,cy+Math.sin(a)*len*.72+10,cx+Math.cos(a)*len,cy+Math.sin(a)*len+24);
+   g.stroke();
+   g.fillStyle='#fff';g.beginPath();g.arc(cx+Math.cos(a)*len,cy+Math.sin(a)*len+24,3.2,0,7);g.fill();
+  }
+  g.globalAlpha=1;g.fillStyle='#fff';g.beginPath();g.arc(cx,cy,7,0,7);g.fill();g.restore();
+ }
+ burst(190,255,175,FW[0]);burst(1035,360,190,FW[1]);
+ burst(905,650,125,FW[2]);burst(245,690,112,FW[3]);burst(620,190,96,FW[5],42);
+
+ for(let i=0;i<120;i++){
+  g.save();g.translate(Math.random()*W,Math.random()*1250);g.rotate(Math.random()*Math.PI);
+  g.globalAlpha=.35+Math.random()*.6;
+  g.fillStyle=Math.random()<.5?'#ffb7d5':'#ffd6e8';
+  g.beginPath();g.ellipse(0,0,11,6,0,0,7);g.fill();g.restore();
+ }
+ g.globalAlpha=1;
+
+ function rr(x,y,w,h,r){
+  g.beginPath();g.moveTo(x+r,y);
+  g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);
+  g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath();
+ }
+ g.save();g.shadowColor='rgba(0,0,0,.65)';g.shadowBlur=45;g.shadowOffsetY=18;
+ let paper=g.createLinearGradient(0,300,0,1450);
+ paper.addColorStop(0,'rgba(255,248,220,.94)');
+ paper.addColorStop(.55,'rgba(255,238,196,.92)');
+ paper.addColorStop(1,'rgba(255,224,178,.90)');
+ g.fillStyle=paper;rr(105,300,W-210,1120,34);g.fill();g.restore();
+
+ g.strokeStyle='#b8860b';g.lineWidth=8;rr(48,48,W-96,H-96,28);g.stroke();
+ g.strokeStyle='#ffd60a';g.lineWidth=3;rr(72,72,W-144,H-144,22);g.stroke();
+ g.strokeStyle='rgba(184,134,11,.65)';g.lineWidth=2;rr(126,321,W-252,1078,26);g.stroke();
+
+ function corner(cx,cy,dx,dy){
+  g.save();g.translate(cx,cy);g.scale(dx,dy);
+  g.strokeStyle='#b8860b';g.lineWidth=6;g.lineCap='round';
+  g.beginPath();g.moveTo(0,72);g.quadraticCurveTo(0,0,72,0);g.stroke();
+  g.beginPath();g.moveTo(18,72);g.quadraticCurveTo(18,18,72,18);g.stroke();
+  g.fillStyle='#dc2626';g.beginPath();g.arc(34,34,9,0,7);g.fill();g.restore();
+ }
+ corner(72,72,1,1);corner(W-72,72,-1,1);corner(72,H-72,1,-1);corner(W-72,H-72,-1,-1);
+
+ g.textAlign='center';
+ if(babyReady){
+  let glow=g.createRadialGradient(W/2,455,20,W/2,455,190);
+  glow.addColorStop(0,'rgba(255,214,10,.55)');glow.addColorStop(1,'rgba(255,214,10,0)');
+  g.fillStyle=glow;g.beginPath();g.arc(W/2,455,190,0,7);g.fill();
+  g.drawImage(babyCanvas,W/2-145,315,290,290);
+ }
+
+ g.fillStyle='#991b1b';g.font='900 38px Georgia, serif';
+ g.fillText('✦  花火  SILVESTER-URKUNDE  ✦',W/2,650);
+ g.fillStyle='#111827';g.font='1000 96px Georgia, serif';
+ g.fillText('NACHTWACHE',W/2,742);
+ g.fillStyle='#7c2d12';g.font='italic 700 36px Georgia, serif';
+ g.fillText('Eichstätt an der Altmühl • Frohes neues Jahr',W/2,792);
+
+ g.strokeStyle='#b8860b';g.lineWidth=3;
+ g.beginPath();g.moveTo(250,828);g.lineTo(545,828);g.stroke();
+ g.beginPath();g.moveTo(695,828);g.lineTo(990,828);g.stroke();
+ g.save();g.translate(W/2,828);g.rotate(Math.PI/4);
+ g.fillStyle='#dc2626';g.fillRect(-13,-13,26,26);g.restore();
+
+ g.fillStyle='#374151';g.font='600 34px Georgia, serif';
+ g.fillText('Verliehen an',W/2,888);
+
+ let nameGrad=g.createLinearGradient(240,0,1000,0);
+ nameGrad.addColorStop(0,'#92400e');nameGrad.addColorStop(.5,'#b8860b');nameGrad.addColorStop(1,'#92400e');
+ g.fillStyle=nameGrad;g.font='1000 76px Georgia, serif';
+ g.fillText(name.slice(0,20),W/2,962);
+
+ g.fillStyle='#991b1b';g.font='900 42px system-ui';
+ g.fillText(rank,W/2,1022);
+ g.fillStyle='#374151';g.font='700 30px system-ui';
+ g.fillText('おみくじ '+omiWord+' • '+omiRomaji,W/2,1066);
+
+ g.save();g.shadowColor='rgba(184,134,11,.55)';g.shadowBlur=28;
+ let medal=g.createRadialGradient(W/2-35,1125,10,W/2,1160,120);
+ medal.addColorStop(0,'#fff7cc');medal.addColorStop(.55,'#ffd60a');medal.addColorStop(1,'#b8860b');
+ g.fillStyle=medal;g.beginPath();g.arc(W/2,1160,105,0,7);g.fill();g.restore();
+ g.strokeStyle='#92400e';g.lineWidth=5;g.beginPath();g.arc(W/2,1160,105,0,7);g.stroke();
+ g.strokeStyle='rgba(146,64,14,.55)';g.lineWidth=2;g.beginPath();g.arc(W/2,1160,88,0,7);g.stroke();
+
+ g.fillStyle='#111827';g.font='1000 72px system-ui';
+ g.fillText(result,W/2,1182);
+ g.font='900 24px system-ui';g.fillStyle='#7c2d12';
+ g.fillText('PUNKTE',W/2,1218);
+
+ const kpis=[
+  ['Combo','x'+finalCombo],['Perfekt',stats.perfekt],
+  ['割物 Warimono',stats.warimono],['冠 Kamuro',stats.kamuro],
+  ['千輪 Senrin',stats.senrin],['Goldband',stats.gold],
+  ['Leise-Raketen',stats.leise],
+  ['Baby',stats.babyMin>65?'durchgeschlafen':stats.babyMin>35?'unruhig':'aufgewacht']
+ ];
  kpis.forEach(([label,value],i)=>{
-  let bx=110+(i%2)*450,by=972+Math.floor(i/2)*54;
-  g.fillStyle='rgba(10,14,40,.86)';g.beginPath();g.roundRect(bx,by,410,44,14);g.fill();
-  g.textAlign='left';g.fillStyle='#9fb0e8';g.font='700 24px system-ui';g.fillText(label,bx+18,by+30);
-  g.textAlign='right';g.fillStyle='#fff';g.font='900 27px system-ui';g.fillText(String(value),bx+392,by+31);
+  let bx=165+(i%2)*470,by=1300+Math.floor(i/2)*58;
+  g.fillStyle='rgba(255,255,255,.55)';rr(bx,by,440,46,14);g.fill();
+  g.strokeStyle='rgba(184,134,11,.45)';g.lineWidth=2;g.stroke();
+  g.textAlign='left';g.fillStyle='#6b7280';g.font='700 25px system-ui';
+  g.fillText(label,bx+20,by+32);
+  g.textAlign='right';g.fillStyle='#111827';g.font='900 28px system-ui';
+  g.fillText(String(value),bx+420,by+33);
  });
- g.textAlign='center';g.fillStyle='#ffe66d';g.font='800 28px system-ui';
- g.fillText('🎆 '+new Date().toLocaleDateString('de-DE')+' • Version '+VERSION,540,1258);
- g.fillStyle='#aee7ff';g.font='700 25px system-ui';g.fillText(GAME_URL.replace(/^https?:\/\//,''),540,1296);
+ g.textAlign='center';
+
+ g.fillStyle='rgba(17,24,39,.78)';rr(150,1545,W-300,104,20);g.fill();
+ g.strokeStyle='rgba(255,214,10,.65)';g.lineWidth=2;g.stroke();
+ g.fillStyle='#ffd60a';g.font='900 25px system-ui';
+ g.fillText('🏰 EICHSTÄTT-WISSEN',W/2,1582);
+ g.fillStyle='#ffffff';g.font='600 27px Georgia, serif';
+ const words=fact.split(' ');let line='',lines=[];
+ words.forEach(word=>{
+  let test=line?line+' '+word:word;
+  if(g.measureText(test).width>W-380&&line){lines.push(line);line=word}
+  else line=test;
+ });
+ if(line)lines.push(line);
+ lines.slice(0,2).forEach((l,i)=>g.fillText(l,W/2,1618+i*32));
+
+ g.fillStyle='rgba(255,255,255,.92)';g.font='800 27px system-ui';
+ g.fillText('🎆 '+new Date().toLocaleDateString('de-DE')+' • Urkunde '+certNo+' • Version '+VERSION,W/2,1692);
+ g.fillStyle='#aee7ff';g.font='700 25px system-ui';
+ g.fillText(GAME_URL.replace(/^https?:\/\//,''),W/2,1728);
+
+ g.save();g.translate(1015,1325);g.rotate(.16);
+ g.fillStyle='#c4002f';rr(-62,-62,124,124,18);g.fill();
+ g.strokeStyle='rgba(255,255,255,.85)';g.lineWidth=4;rr(-48,-48,96,96,12);g.stroke();
+ g.fillStyle='#fff';g.font='1000 58px system-ui';g.fillText('夜',0,8);
+ g.font='900 25px system-ui';g.fillText('守',0,42);g.restore();
+
+ g.save();g.translate(225,1325);g.rotate(-.14);
+ g.fillStyle='rgba(17,24,39,.88)';g.beginPath();g.arc(0,0,66,0,7);g.fill();
+ g.strokeStyle='#ffd60a';g.lineWidth=4;g.beginPath();g.arc(0,0,66,0,7);g.stroke();
+ g.fillStyle='#ffd60a';g.font='1000 25px system-ui';g.fillText('DIETER',0,-8);
+ g.fillStyle='#fff';g.font='900 22px system-ui';
+ g.fillText(stats.babyMin>35?'GENEHMT':'SAUER',0,28);g.restore();
+
  return c;
 }
+
 async function shareCertificate(){
  let result=finalScore??score,canvas=makeCertificate();
  let blob=await new Promise(r=>canvas.toBlob(r,'image/png'));if(!blob)return;
@@ -850,6 +1073,9 @@ function spawnRocket(forcedType){
   else if(roll<.37&&elapsed>18)type='zeit';
   else if(roll<.43&&elapsed>12)type='dieter';
   else if(roll<.50&&elapsed>8)type='watch';
+  else if(roll<.57&&elapsed>10)type='warimono';
+  else if(roll<.62&&elapsed>16)type='kamuro';
+  else if(roll<.66&&elapsed>24)type='senrin';
  }
  let dryMass=type==='dieter'?.58:type==='super'?.42:type==='boeller'?.34:type==='watch'?.3:type==='heuler'?.07:.19+Math.random()*.17;
  let fuel=dryMass*(type==='heuler'?.9:.47);
@@ -863,8 +1089,8 @@ function spawnRocket(forcedType){
   angle:(Math.random()-.5)*.16,angVel:0,spin:0,
   dryMass,fuel,radius,cd:type==='heuler'?.28:.42,burnTime,thrust,burn:0,
   type,hp:type==='dieter'?3:type==='watch'?2:1,deflectCd:0,seed:Math.random()*100,fuse:0,
-  c:type==='gold'?'#ffd60a':type==='zeit'?'#22d3ee':type==='heuler'?'#f1fa8c':type==='watch'?'#67e8f9':type==='super'?'#ff8fa3':type==='boeller'?'#ff6b00':type==='blind'?'#9ca3af':type==='leise'?'#b8f1cc':FX[Math.floor(Math.random()*6)],
-  r:type==='super'?18:type==='dieter'||type==='boeller'?17:type==='watch'?13:type==='heuler'?8:12,
+  c:type==='gold'||type==='kamuro'?'#ffd60a':type==='zeit'?'#22d3ee':type==='heuler'?'#f1fa8c':type==='watch'?'#67e8f9':type==='super'?'#ff8fa3':type==='boeller'?'#ff6b00':type==='blind'?'#9ca3af':type==='leise'?'#b8f1cc':type==='senrin'?'#ffb7d5':type==='warimono'?'#ffffff':FX[Math.floor(Math.random()*6)],
+  r:type==='super'?18:type==='dieter'||type==='boeller'?17:type==='senrin'?16:type==='kamuro'||type==='warimono'?15:type==='watch'?13:type==='heuler'?8:12,
   age:0,px:0,py:0
  });
  if(type==='heuler')sHeuler();
@@ -873,6 +1099,9 @@ function spawnRocket(forcedType){
  else if(type==='blind'){showMsg('💤 BLINDGÄNGER','#d1d5db');sLaunch()}
  else if(type==='leise'){showMsg('🤫 LEISE-RAKETE','#b8f1cc');sLaunch()}
  else if(type==='watch'){showMsg('👁️ ÜBERWACHUNG!','#67e8f9');sLaunch()}
+ else if(type==='warimono'){showMsg('🎆 割物 WARIMONO','#ffffff');sLaunch()}
+ else if(type==='kamuro'){showMsg('👑 冠 KAMURO','#ffd60a');sLaunch()}
+ else if(type==='senrin'){showMsg('🌸 千輪 SENRIN','#ffb7d5');sLaunch()}
  else sLaunch();
 }
 function accel(r,vx,vy,angle,burn){
@@ -916,9 +1145,9 @@ function drawRocket(r,t){
  x.save();x.translate(px,py);x.rotate(r.angle+(r.type==='heuler'?r.spin*.16:0));
  let pulse=r.fuse>0?(Math.sin(t/45)>0?1.18:.92):1+Math.sin(t/150)*.05;
  x.scale(pulse,pulse);let R=r.r;
- if(['gold','zeit','super','watch','leise'].includes(r.type)){
+ if(['gold','zeit','super','watch','leise','kamuro','senrin','warimono'].includes(r.type)){
   let g=x.createRadialGradient(0,0,2,0,0,R*2.7);
-  g.addColorStop(0,r.type==='leise'?'rgba(184,241,204,.55)':'rgba(255,214,10,.5)');
+  g.addColorStop(0,r.type==='leise'?'rgba(184,241,204,.55)':r.type==='senrin'?'rgba(255,183,213,.55)':'rgba(255,214,10,.5)');
   g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;
   x.beginPath();x.arc(0,0,R*2.7,0,7);x.fill();
  }
@@ -941,6 +1170,9 @@ function drawRocket(r,t){
  if(r.type==='boeller')x.fillText('🧨',0,R*.36);
  else if(r.type==='blind'){x.fillStyle='#374151';x.fillText(r.fuse>0?'!':'💤',0,R*.36)}
  else if(r.type==='leise')x.fillText('🤫',0,R*.36);
+ else if(r.type==='warimono'){x.fillStyle='#111827';x.fillText('割',0,R*.36)}
+ else if(r.type==='kamuro'){x.fillStyle='#92400e';x.fillText('冠',0,R*.36)}
+ else if(r.type==='senrin'){x.fillStyle='#be185d';x.fillText('千',0,R*.36)}
  else if(r.type==='super'){x.fillStyle='#fff';x.fillText('★',0,R*.36)}
  else if(r.type==='dieter'){x.fillStyle='#ffd60a';x.fillText('!',0,R*.34)}
  else if(r.type==='watch'){x.fillStyle='#164e63';x.beginPath();x.arc(0,0,R*.28,0,7);x.fill()}
@@ -965,9 +1197,12 @@ function explode(r,byPlayer){
   if(r.type==='boeller')stats.boeller++;
   if(r.type==='blind')stats.blind++;
   if(r.type==='leise')stats.leise++;
+  if(r.type==='warimono')stats.warimono++;
+  if(r.type==='kamuro')stats.kamuro++;
+  if(r.type==='senrin')stats.senrin++;
   combo++;bestCombo=Math.max(bestCombo,combo);
   let pts=80+Math.round((1-py/H)*220)+combo*18
-   +(r.type==='dieter'?420:r.type==='super'?500:r.type==='watch'?300:r.type==='gold'?260:r.type==='boeller'?240:0);
+   +(r.type==='dieter'?420:r.type==='super'?500:r.type==='senrin'?420:r.type==='kamuro'?320:r.type==='watch'?300:r.type==='gold'?260:r.type==='boeller'?240:r.type==='warimono'?220:0);
   if(inGold){stats.gold++;pts*=2;setMood(.38);lineVel+=95;sCrowd(true)}
   pts*=riskMult;pts*=comboMult();pts=Math.round(pts*omikuji()[3]);
   if(riskMult===3){
@@ -977,7 +1212,10 @@ function explode(r,byPlayer){
   }
   else if(riskMult===2)showMsg('KNAPP! x2  +'+pts,'#ffd60a');
   else if(inGold)showMsg('GOLDBAND x2  +'+pts,'#ffd60a');
-  else if(combo%5===0){showMsg('COMBO x'+combo+' • Punkte x'+comboMult(),'#ffd60a');sCrowd(true);sTaiko(.6)}
+  else if(combo%5===0){
+   showMsg((combo%10===0?'かぎやー KAGIYA! ':'たまやー TAMAYA! ')+'x'+combo,'#ffd60a');
+   sCrowd(true);sTaiko(.6);
+  }
   setMood(.13);
   let remainNow=(endAt-performance.now())/1000;
   if(remainNow<=10&&remainNow>0)pts*=2;
@@ -1019,6 +1257,33 @@ function explode(r,byPlayer){
   spawn({x:px,y:py,vx:Math.cos(a)*speed*PPM,vy:Math.sin(a)*speed*PPM,k:dragK(mass,radius)*PPM,life:80+Math.random()*55,c:cols[i%3],r:1.5+mass*520});
  }
  for(let i=0;i<5;i++)spawnSmoke({x:px+(Math.random()-.5)*56,y:py+(Math.random()-.5)*30,r:20+Math.random()*22,life:68,c:r.c});
+
+ if(r.type==='warimono'){
+  for(let i=0;i<90;i++){
+   let a=i/90*Math.PI*2,speed=9.5*PPM;
+   spawn({x:px,y:py,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,k:1.1,life:95,c:i%2?'#ffffff':'#ff8fa3',r:2.2});
+  }
+  if(byPlayer)showMsg(Math.random()<.5?'たまやー TAMAYA!':'かぎやー KAGIYA!','#ffffff');
+ }
+ if(r.type==='kamuro'){
+  for(let i=0;i<80;i++){
+   let a=Math.random()*Math.PI*2,speed=(4+Math.random()*5)*PPM;
+   spawn({x:px,y:py,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed-40,k:.35,life:170+Math.random()*70,c:'#ffd60a',r:2.0});
+  }
+ }
+ if(r.type==='senrin'&&byPlayer){
+  for(let b=0;b<7;b++){
+   setTimeout(()=>{
+    if(!playing)return;
+    let cx=px+(Math.random()-.5)*170,cy=py+(Math.random()-.5)*120;
+    sBoom(.55);
+    for(let i=0;i<34;i++){
+     let a=i/34*Math.PI*2,speed=5.5*PPM;
+     spawn({x:cx,y:cy,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,k:1.4,life:60,c:FX[b%FX.length],r:1.9});
+    }
+   },b*130);
+  }
+ }
 }
 function startGame(){
  initAudio();AC.resume();session++;let my=session;
