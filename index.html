@@ -35,7 +35,7 @@ table{width:100%;border-collapse:collapse;margin:12px 0;font-size:15px}
 td{padding:7px 4px;border-bottom:1px solid #26305c;text-align:left}
 td:last-child{text-align:right;font-weight:900}tr.me{color:#ffd60a}
 .small{color:#9fb0e8;font-size:13px}
-#splash{position:absolute;inset:0;z-index:30;overflow:hidden;background:#03040c;transition:opacity .6s}
+#splash{position:absolute;inset:0;z-index:30;overflow:hidden;background:#03040c;transition:opacity .45s}
 #splash img{width:100%;height:100%;object-fit:cover;animation:burgZoom 2.6s ease-out forwards}
 #splash .shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(3,4,12,.15),rgba(3,4,12,.25) 45%,rgba(3,4,12,.92))}
 #splash .title{position:absolute;left:0;right:0;bottom:16%;text-align:center;animation:splashTitle 2.6s ease-out forwards}
@@ -69,9 +69,10 @@ td:last-child{text-align:right;font-weight:900}tr.me{color:#ffd60a}
 </div>
 
 <script>
-const VERSION='1.8.2';
+const VERSION='1.8.3';
 const GAME_URL=new URL('./',window.location.href).href;
 const RELEASES=[
+ ['1.8.3','Burg-Startanimation nach Schicht starten, End-Animation immer bei Zeitende oder Baby-Schreien'],
  ['1.8.2','Burg-Hintergrund sichtbar, End-Animation: 5s Feuerwerk bei neuem Rekord, sonst eine Mini-Rakete als Sternchen, dann Ergebnis mit Urkunde'],
  ['1.8.1','Performance optimiert, Startmenü nach dem Spiel, Baby schießt nicht mehr hinter den Punkten, Burg-Startanimation beim ersten Start'],
  ['1.8.0','PWA-Update erkennen und ausführen, Spiel-Link auf der Urkunde, Pause bei App-Wechsel, Ton-Schalter, Finale mit doppelten Punkten'],
@@ -96,19 +97,25 @@ function releaseHTML(){
 let showReleases=false;
 function toggleReleases(){showReleases=!showReleases;showStart()}
 
-function maybeSplash(){
- if(localStorage.getItem('nachtwache_splash_seen'))return;
- localStorage.setItem('nachtwache_splash_seen','1');
+/* BURG-ANIMATION NACH SCHICHT STARTEN */
+let introTimer=null;
+function showBurgIntro(done){
  let splash=document.getElementById('splash');
  splash.style.display='block';
- let done=false;
- function hide(){
-  if(done)return;done=true;
+ splash.style.opacity='1';
+ let img=splash.querySelector('img');
+ img.style.animation='none';
+ void img.offsetWidth;
+ img.style.animation='';
+ let finished=false;
+ function finish(){
+  if(finished)return;finished=true;
+  clearTimeout(introTimer);
   splash.style.opacity='0';
-  setTimeout(()=>splash.remove(),650);
+  setTimeout(()=>{splash.style.display='none';done()},450);
  }
- splash.addEventListener('click',hide);
- setTimeout(hide,2600);
+ splash.onclick=finish;
+ introTimer=setTimeout(finish,2200);
 }
 
 /* PWA INSTALLIEREN */
@@ -601,7 +608,6 @@ async function shareCertificate(){
 }
 
 showStart();
-maybeSplash();
 document.getElementById('version').textContent='v'+VERSION;
 document.getElementById('soundBtn').textContent=soundOn?'🔊 Ton':'🔇 Stumm';
 
@@ -636,10 +642,13 @@ function checkBabyAwake(){
  if(state==='awake'&&lastBabyState!=='awake'&&playing){
   babyAwakeUntil=performance.now()+2600;
   dieterText=DIETER_SPRUECHE[Math.floor(Math.random()*DIETER_SPRUECHE.length)];
-  dieterDuration=2600;
-  dieterTextUntil=performance.now()+2600;
-  showMsg('BABY WACH!','#ff3355');sBaby();
+  dieterDuration=1600;
+  dieterTextUntil=performance.now()+1600;
+  showMsg('BABY SCHREIT!','#ff3355');sBaby();
   if(navigator.vibrate)navigator.vibrate([70,40,70,40,140]);
+  setTimeout(()=>{
+   if(playing)endGame('Das Baby schreit. Die Nacht ist vorbei.');
+  },1650);
  }
  lastBabyState=state;
 }
@@ -964,7 +973,7 @@ function explode(r,byPlayer){
   if(tooLow){
    baby-=26;setMood(-.34);lineVel-=80;
    showMsg('UNTER DER LINIE!','#ff3355');sCrowd(false);hud();
-   if(baby<=0){baby=0;hud();return endGame('Das Baby ist wach. Die Nacht ist vorbei.')}
+   if(baby<=0){baby=0;hud();return endGame('Das Baby schreit. Die Nacht ist vorbei.')}
   }
  }else{
   stats.crashes++;
@@ -973,7 +982,7 @@ function explode(r,byPlayer){
   showMsg(['EINSCHLAG!','DIETER SCHIMPFT!','OH NEIN!'][Math.floor(Math.random()*3)],'#ff3355');
   hud();
   if(lives<=0)return endGame('Die Straße brennt. Dieter ist sauer.');
-  if(baby<=0){baby=0;hud();return endGame('Das Baby ist wach. Die Nacht ist vorbei.')}
+  if(baby<=0){baby=0;hud();return endGame('Das Baby schreit. Die Nacht ist vorbei.')}
  }
  hud();
  let n=Math.floor(115*power*quality)+38;
@@ -994,20 +1003,26 @@ function startGame(){
  babyAwakeUntil=0;lastBabyState='sleep';slowUntil=0;
  pool.forEach(p=>p.alive=false);smoke.forEach(s=>s.alive=false);
  playing=true;
- let now=performance.now();
- dieterText='WECK JA DAS BABY NICHT!';
- dieterDuration=2500;
- dieterTextUntil=now+2500;
- endAt=now+2500+60000;
- spawnAt=now+2650;
+ endAt=performance.now()+2200+450+2500+60000;
+ spawnAt=performance.now()+2200+450+2650;
  wind=(Math.random()-.5)*1.6;
  document.getElementById('overlay').style.display='none';
  hud();
- setTimeout(()=>{if(playing)showMsg('SCHÜTZE EICHSTÄTT','#ffd60a')},2550);
+ showBurgIntro(()=>{
+  if(!playing)return;
+  let now=performance.now();
+  dieterText='WECK JA DAS BABY NICHT!';
+  dieterDuration=2500;
+  dieterTextUntil=now+2500;
+  endAt=now+2500+60000;
+  spawnAt=now+2650;
+  setTimeout(()=>{if(playing)showMsg('SCHÜTZE EICHSTÄTT','#ffd60a')},2550);
+ });
 }
 function endGame(reason){
  if(!playing)return;playing=false;
  rockets=[];
+ document.getElementById('overlay').style.display='none';
  dieterTextUntil=0;babyAwakeUntil=0;slowUntil=0;flash=0;shake=0;
  let board=getBoard();
  let prevBest=board.length?Math.max(...board.map(e=>e.score)):0;
@@ -1020,8 +1035,9 @@ function endGame(reason){
   if(navigator.vibrate)navigator.vibrate([60,40,60,40,160]);
   setTimeout(()=>{endAnim=null;showEnd(reason)},5100);
  }else{
-  endAnim={type:'bad',until:now+2800,start:now,exploded:false,reason};
-  setTimeout(()=>{endAnim=null;showEnd(reason)},2900);
+  endAnim={type:'bad',until:now+3400,start:now,exploded:false,reason};
+  showMsg('KEIN REKORD','#9fb0e8');
+  setTimeout(()=>{endAnim=null;showEnd(reason)},3500);
  }
 }
 
@@ -1085,7 +1101,7 @@ function loop(t){
    document.getElementById('time').textContent=Math.ceil(remain);
    document.getElementById('time').style.color=remain<=10?'#ff3355':'#fff';
   }
-  if(remain<=10&&remain>0&&!finaleAnnounced){
+  if(remain<=10&&remain>0&&!finaleAnnounced&&performance.now()>spawnAt){
    finaleAnnounced=true;
    showMsg('FINALE! DOPPELTE PUNKTE','#ffd60a');
    sCrowd(true);
@@ -1215,16 +1231,16 @@ function loop(t){
    if(p<1){
     x.save();x.translate(rx,ry);x.rotate(Math.sin(p*9)*.12);
     x.fillStyle='#8fa3ff';
-    x.beginPath();x.roundRect(-4,-11,8,20,3);x.fill();
+    x.beginPath();x.roundRect(-6,-16,12,29,4);x.fill();
     x.fillStyle='#fff';
-    x.beginPath();x.moveTo(-4,-11);x.lineTo(0,-19);x.lineTo(4,-11);x.fill();
+    x.beginPath();x.moveTo(-6,-16);x.lineTo(0,-27);x.lineTo(6,-16);x.fill();
     x.fillStyle='#ffb703';
     x.beginPath();
-    x.moveTo(-3,9);x.quadraticCurveTo(0,9+10+Math.random()*8,3,9);
+    x.moveTo(-4,13);x.quadraticCurveTo(0,13+12+Math.random()*9,4,13);
     x.fill();
     x.restore();
     if(fc%3===0)spawn({
-     x:rx,y:ry+12,vx:(Math.random()-.5)*36,vy:70+Math.random()*40,
+     x:rx,y:ry+16,vx:(Math.random()-.5)*36,vy:70+Math.random()*40,
      k:2,life:22,c:'#cbd5e1',r:1.3
     });
    }else if(!endAnim.exploded){
