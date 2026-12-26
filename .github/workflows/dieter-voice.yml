@@ -12,9 +12,12 @@ permissions:
 jobs:
   voice:
     runs-on: ubuntu-latest
+
     steps:
       - name: Repo auschecken
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Python einrichten
         uses: actions/setup-python@v5
@@ -30,6 +33,7 @@ jobs:
       - name: Dieter Sprüche erzeugen
         run: |
           mkdir -p dieter
+
           cat > phrases.txt <<'EOF'
           ruhe|Ruhe... da unten!
           dach|Mein Dach! Ja, spinnt ihr denn?
@@ -138,49 +142,94 @@ jobs:
 
           while IFS='|' read -r name text; do
             echo "Erzeuge $name: $text"
-            edge-tts \
+
+            if ! edge-tts \
               --voice de-DE-ConradNeural \
               --rate=-6% \
               --pitch=-4Hz \
               --volume=+8% \
               --text "$text" \
-              --write-media "dieter/$name-raw.mp3"
+              --write-media "dieter/$name-raw.mp3"; then
+              echo "FEHLER bei edge-tts: $name"
+              continue
+            fi
 
-            ffmpeg -y -i "dieter/$name-raw.mp3" \
+            if [ ! -s "dieter/$name-raw.mp3" ]; then
+              echo "FEHLER: Keine Datei erzeugt: $name"
+              continue
+            fi
+
+            if ! ffmpeg -y -i "dieter/$name-raw.mp3" \
               -af "highpass=f=65,lowpass=f=9000,equalizer=f=160:width_type=o:width=1.1:g=2.5,equalizer=f=3800:width_type=o:width=1.3:g=-1.5,acompressor=threshold=-18dB:ratio=2.5:attack=10:release=220,aecho=0.85:0.6:38:0.10,loudnorm=I=-15:TP=-1.5:LRA=9" \
               -codec:a libmp3lame -q:a 3 \
-              "dieter/$name.mp3"
+              "dieter/$name.mp3"; then
+              echo "FEHLER bei ffmpeg: $name"
+              continue
+            fi
 
-            rm "dieter/$name-raw.mp3"
+            rm -f "dieter/$name-raw.mp3"
+            echo "OK: $name"
           done < phrases.txt
+
+          echo "Fertige MP3s:"
+          ls -lh dieter/*.mp3
 
       - name: Baby-Schrei erzeugen
         run: |
           cat > make_baby.py <<'PY'
           import math, wave, struct
-          sample_rate=44100;duration=2.3;frames=[]
-          for n in range(int(sample_rate*duration)):
-              t=n/sample_rate;cry=int(t/0.52);ct=t-cry*0.52
-              if ct>0.48:
-                  value=0.0
+
+          sample_rate = 44100
+          duration = 2.3
+          frames = []
+
+          for n in range(int(sample_rate * duration)):
+              t = n / sample_rate
+              cry = int(t / 0.52)
+              ct = t - cry * 0.52
+
+              if ct > 0.48:
+                  value = 0.0
               else:
-                  base=720+cry*70
-                  if ct<0.13: freq=base*(0.82+(1.28-0.82)*ct/0.13)
-                  elif ct<0.34: freq=base*(1.28+(0.94-1.28)*(ct-0.13)/0.21)
-                  else: freq=base*(0.94+(0.72-0.94)*(ct-0.34)/0.14)
-                  freq+=math.sin(t*2*math.pi*28)*18
-                  phase=2*math.pi*freq*t
-                  value=(math.sin(phase)*0.55+math.sin(phase*2)*0.28+math.sin(phase*3)*0.16+math.sin(phase*4.7)*0.07)
-                  env=min(ct/0.05,1.0)
-                  if ct>0.34: env*=max(0.0,1.0-(ct-0.34)/0.14)
-                  value*=env*0.75
-              frames.append(struct.pack("<h",int(max(-1,min(1,value))*32767)))
-          with wave.open("baby-schrei.wav","wb") as wav:
-              wav.setnchannels(1);wav.setsampwidth(2);wav.setframerate(sample_rate)
+                  base = 720 + cry * 70
+                  if ct < 0.13:
+                      freq = base * (0.82 + (1.28 - 0.82) * ct / 0.13)
+                  elif ct < 0.34:
+                      freq = base * (1.28 + (0.94 - 1.28) * (ct - 0.13) / 0.21)
+                  else:
+                      freq = base * (0.94 + (0.72 - 0.94) * (ct - 0.34) / 0.14)
+
+                  freq += math.sin(t * 2 * math.pi * 28) * 18
+                  phase = 2 * math.pi * freq * t
+
+                  value = (
+                      math.sin(phase) * 0.55 +
+                      math.sin(phase * 2) * 0.28 +
+                      math.sin(phase * 3) * 0.16 +
+                      math.sin(phase * 4.7) * 0.07
+                  )
+
+                  env = min(ct / 0.05, 1.0)
+                  if ct > 0.34:
+                      env *= max(0.0, 1.0 - (ct - 0.34) / 0.14)
+                  value *= env * 0.75
+
+              frames.append(struct.pack("<h", int(max(-1, min(1, value)) * 32767)))
+
+          with wave.open("baby-schrei.wav", "wb") as wav:
+              wav.setnchannels(1)
+              wav.setsampwidth(2)
+              wav.setframerate(sample_rate)
               wav.writeframes(b"".join(frames))
           PY
+
           python make_baby.py
-          ffmpeg -y -i baby-schrei.wav -af "volume=1.5" -codec:a libmp3lame -q:a 4 baby-schrei.mp3
+
+          ffmpeg -y -i baby-schrei.wav \
+            -af "volume=1.5" \
+            -codec:a libmp3lame -q:a 4 \
+            baby-schrei.mp3
+
           rm baby-schrei.wav make_baby.py
 
       - name: Audiodateien committen
@@ -188,9 +237,24 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add dieter/*.mp3 baby-schrei.mp3
+
           if git diff --cached --quiet; then
             echo "Keine Änderungen"
-          else
-            git commit -m "Dieter viele neue Eichstätt Sprüche [skip ci]"
-            git push
+            exit 0
           fi
+
+          git commit -m "Dieter viele neue Eichstätt Sprüche [skip ci]"
+
+          for i in 1 2 3; do
+            echo "Push Versuch $i"
+            git pull --rebase origin main || true
+            if git push origin main; then
+              echo "Push erfolgreich"
+              exit 0
+            fi
+            echo "Push abgelehnt, warte kurz und versuche es erneut"
+            sleep 5
+          done
+
+          echo "Push nach 3 Versuchen fehlgeschlagen"
+          exit 1
