@@ -1,4 +1,4 @@
-const CACHE = 'nachtwache-v1.11.1';
+const CACHE = 'nachtwache-v1.12.0';
 
 const ASSETS = [
   './',
