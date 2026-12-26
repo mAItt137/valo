@@ -14,8 +14,9 @@ canvas{width:100%;height:100dvh;display:block;touch-action:none}
 #babyLabel{text-align:center;font-size:12px;font-weight:800;letter-spacing:2px;margin-top:4px;text-shadow:0 2px 8px #000}
 #msg{position:absolute;top:23%;left:0;right:0;text-align:center;font-size:29px;font-weight:1000;
 text-shadow:0 4px 22px #000;pointer-events:none;opacity:0;transition:opacity .18s}
+#version{position:absolute;bottom:8px;right:12px;font-size:11px;color:rgba(255,255,255,.55);pointer-events:none}
 #overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
-background:radial-gradient(circle at 50% 26%,rgba(80,35,130,.5),rgba(3,4,12,.88) 72%);text-align:center;padding:20px}
+background:radial-gradient(circle at 50% 26%,rgba(80,35,130,.5),rgba(3,4,12,.88) 72%);text-align:center;padding:20px;overflow:auto}
 .box{width:100%;max-width:440px}
 .logo{font-size:50px;font-weight:1000;line-height:.95;
 background:linear-gradient(180deg,#fff,#ffd60a 55%,#ff7b00);
@@ -41,10 +42,32 @@ td:last-child{text-align:right;font-weight:900}tr.me{color:#ffd60a}
 <div id="babyLabel">BABY SCHLÄFT</div>
 </div>
 <div id="msg"></div>
+<div id="version"></div>
 <div id="overlay"><div class="box" id="box"></div></div>
 </div>
 
 <script>
+const VERSION='1.4.0';
+const RELEASES=[
+ ['1.4.0','Baby-Bild baby.jpg, Dieter im Fenster, roter Alarm'],
+ ['1.3.0','Burg Eichstätt als Nacht-Silhouette, echte Flugphysik mit Schub und RK4'],
+ ['1.2.0','Publikumslinie lebt: Stimmung, La-Ola-Welle, Goldband'],
+ ['1.1.0','Neues Spiel: Nachtwache statt Raketen bauen, 45s auf 60s'],
+ ['1.0.0','Erste Version: Rakete zusammenstellen und zünden'],
+];
+function releaseHTML(){
+ return `<div style="text-align:left;margin:14px 0">
+  <div style="font-weight:900;color:#ffd60a;margin-bottom:7px">Version ${VERSION}</div>
+  ${RELEASES.map(([v,txt])=>
+   `<div style="display:flex;gap:10px;padding:6px 0;border-bottom:1px solid #26305c;font-size:13px">
+     <b style="color:#ffd60a;min-width:46px">${v}</b>
+     <span style="color:#dbe4ff">${txt}</span>
+    </div>`).join('')}
+ </div>`;
+}
+let showReleases=false;
+function toggleReleases(){showReleases=!showReleases;showStart()}
+
 const cv=document.getElementById('c'),x=cv.getContext('2d',{alpha:false});
 let W,H,bg,rockets=[],score=0,combo=0,bestCombo=0,lives=3,baby=100,shake=0,flash=0,zoom=0;
 let playing=false,endAt=0,spawnAt=0,wind=0,quality=.65,fpsAvg=60,lastFrame=performance.now(),fc=0;
@@ -230,7 +253,13 @@ function showStart(){
   </div>
   <p class="small">Weck das Baby nicht. Dieter schaut zu.</p>
   ${boardHTML()}
-  <button onclick="startGame()">SCHICHT STARTEN</button>`;
+  <button onclick="startGame()">SCHICHT STARTEN</button>
+  <div style="margin-top:14px">
+   <button onclick="toggleReleases()" style="background:none;box-shadow:none;color:#9fb0e8;font-size:14px;padding:8px">
+    Version ${VERSION} ${showReleases?'▲':'▼'}
+   </button>
+   ${showReleases?releaseHTML():''}
+  </div>`;
  document.getElementById('overlay').style.display='flex';
 }
 function showEnd(reason){
@@ -252,6 +281,7 @@ function saveScore(){
   <button onclick="startGame()">NOCHMAL</button>`;
 }
 showStart();
+document.getElementById('version').textContent='v'+VERSION;
 
 let msgTimer=null;
 function showMsg(txt,color='#fff'){
@@ -265,8 +295,7 @@ function checkBabyAwake(){
   babyAwakeUntil=performance.now()+2600;
   dieterText=DIETER_SPRUECHE[Math.floor(Math.random()*DIETER_SPRUECHE.length)];
   dieterTextUntil=performance.now()+2600;
-  showMsg('BABY WACH!','#ff3355');
-  sBaby();
+  showMsg('BABY WACH!','#ff3355');sBaby();
   if(navigator.vibrate)navigator.vibrate([70,40,70,40,140]);
  }
  lastBabyState=state;
@@ -281,88 +310,81 @@ function hud(){
 }
 function setMood(d){mood=Math.max(-1,Math.min(1,mood+d))}
 
-/* BABY */
-function drawBaby(t){
- let bx=W/2,by=lineAt(bx,t)-6;
+/* BABY-BILD */
+let babyImg=new Image(),babyCanvas=null,babyReady=false;
+babyImg.onload=()=>{
+ let c=document.createElement('canvas');
+ c.width=babyImg.width;c.height=babyImg.height;
+ let g=c.getContext('2d');g.drawImage(babyImg,0,0);
+ try{
+  let img=g.getImageData(0,0,c.width,c.height),d=img.data;
+  for(let i=0;i<d.length;i+=4){
+   let bright=Math.min(d[i],d[i+1],d[i+2]);
+   if(bright>235)d[i+3]=0;
+   else if(bright>205)d[i+3]=Math.round((235-bright)/30*255);
+  }
+  g.putImageData(img,0,0);
+ }catch(e){}
+ babyCanvas=c;babyReady=true;
+};
+babyImg.src='baby.jpg';
+
+let cradleAngle=0,cradleVel=0,lastFlash=0,babyBounce=0;
+function drawBaby(t,dt){
+ let bx=W/2,by=lineAt(bx,t)+8;
  let slope=(lineAt(bx+26,t)-lineAt(bx-26,t))/52;
- let angle=Math.atan(slope)*0.85;
+ let lineAngle=Math.atan(slope)*0.9;
  let awake=baby<35,stirring=!awake&&baby<65;
- let shakeAmp=awake?3.2:stirring?1.4:0;
- let sx=(Math.random()-.5)*shakeAmp;
- let rock=Math.sin(t/(awake?90:stirring?260:620))*(awake?.06:stirring?.045:.028);
- x.save();x.translate(bx+sx,by);x.rotate(angle+rock);
- x.fillStyle='rgba(0,0,0,.45)';
- x.beginPath();x.ellipse(0,26,52,10,0,0,7);x.fill();
- x.fillStyle='#5b3a29';
- x.beginPath();x.moveTo(-54,-4);x.quadraticCurveTo(0,34,54,-4);
- x.lineTo(46,-12);x.quadraticCurveTo(0,18,-46,-12);x.closePath();x.fill();
- x.strokeStyle='#8a5a3b';x.lineWidth=5;x.lineCap='round';
- x.beginPath();x.moveTo(-54,-8);x.quadraticCurveTo(0,24,54,-8);x.stroke();
- x.strokeStyle='#3d2619';x.lineWidth=5;
- x.beginPath();x.arc(0,-16,58,Math.PI*.22,Math.PI*.78);x.stroke();
- x.fillStyle=awake?'#ff8fa3':'#4cc9f0';
- x.beginPath();x.ellipse(4,-10,42,19,-.08,0,7);x.fill();
- x.fillStyle='rgba(255,255,255,.85)';
- [[-24,-16],[-4,-6],[18,-18],[30,-7]].forEach(([a,b])=>{
-  x.beginPath();x.arc(a,b,2.4,0,7);x.fill()});
- let headTilt=awake?Math.sin(t/70)*.08:stirring?Math.sin(t/300)*.12:Math.sin(t/900)*.05;
- x.save();x.translate(-26,-26);x.rotate(headTilt);
- x.fillStyle='#ffd9b3';x.beginPath();x.arc(0,0,21,0,7);x.fill();
- x.strokeStyle='#6b4423';x.lineWidth=3.5;
- x.beginPath();x.arc(2,-19,7,Math.PI*1.05,Math.PI*1.95);x.stroke();
- x.fillStyle='#ffd60a';
- x.beginPath();x.moveTo(-11,-15);x.lineTo(3,-42);x.lineTo(14,-13);x.closePath();x.fill();
- x.fillStyle='#ff3355';x.beginPath();x.arc(3,-43,5.5,0,7);x.fill();
- x.strokeStyle='#ff3355';x.lineWidth=3;
- x.beginPath();x.moveTo(-7,-24);x.lineTo(10,-27);x.stroke();
- x.fillStyle='rgba(255,110,140,.55)';
- x.beginPath();x.arc(-12,6,5.5,0,7);x.fill();
- x.beginPath();x.arc(13,6,5.5,0,7);x.fill();
- x.strokeStyle='#2b2118';x.fillStyle='#2b2118';x.lineWidth=2.6;x.lineCap='round';
- if(awake){
-  x.beginPath();x.arc(-7,-2,3.4,0,7);x.fill();
-  x.beginPath();x.arc(8,-2,3.4,0,7);x.fill();
-  x.fillStyle='#fff';
-  x.beginPath();x.arc(-8,-3.5,1.2,0,7);x.fill();
-  x.beginPath();x.arc(7,-3.5,1.2,0,7);x.fill();
- }else if(stirring){
-  x.beginPath();x.moveTo(-11,-2);x.quadraticCurveTo(-7,1,-3,-2);x.stroke();
-  x.beginPath();x.moveTo(4,-2);x.quadraticCurveTo(8,1,12,-2);x.stroke();
- }else{
-  x.beginPath();x.moveTo(-11,-3);x.quadraticCurveTo(-7,2,-3,-3);x.stroke();
-  x.beginPath();x.moveTo(4,-3);x.quadraticCurveTo(8,2,12,-3);x.stroke();
+ let accel=(lineAngle-cradleAngle)*14-cradleVel*1.9;
+ if(flash>0.18&&lastFlash<=0.18){cradleVel+=(Math.random()-.5)*1.5;babyBounce=1}
+ lastFlash=flash;
+ cradleVel+=accel*(dt||0.016);
+ cradleAngle+=cradleVel*(dt||0.016);
+ babyBounce*=Math.pow(.02,dt||0.016);
+ let bob,tilt,scale=1;
+ if(awake){bob=-Math.abs(Math.sin(t/85))*13;tilt=Math.sin(t/65)*.14;scale=1+Math.sin(t/85)*.045}
+ else if(stirring){bob=-Math.abs(Math.sin(t/300))*5;tilt=Math.sin(t/340)*.09}
+ else{bob=Math.sin(t/780)*3.2;tilt=Math.sin(t/620)*.045;scale=1+Math.sin(t/780)*.012}
+ bob-=babyBounce*10;
+ x.fillStyle='rgba(0,0,0,.5)';
+ x.beginPath();x.ellipse(bx,by+8,46-bob*.7,9,lineAngle,0,7);x.fill();
+ if(!babyReady){
+  x.fillStyle='#ffd9b3';x.font='900 15px system-ui';x.textAlign='center';
+  x.fillText('baby.jpg fehlt',bx,by-30);x.textAlign='left';return;
  }
- if(awake){
-  x.fillStyle='#8c2f39';x.beginPath();x.ellipse(1,11,6,7.5,0,0,7);x.fill();
-  x.fillStyle='#ff8fa3';x.beginPath();x.ellipse(1,15,3.6,2.6,0,0,7);x.fill();
- }else if(stirring){
-  x.strokeStyle='#8c4a3a';x.lineWidth=2.4;
-  x.beginPath();x.moveTo(-3,11);x.quadraticCurveTo(1,8,6,11);x.stroke();
- }else{
-  x.strokeStyle='#8c4a3a';x.lineWidth=2.4;
-  x.beginPath();x.arc(1,8,5,Math.PI*.15,Math.PI*.85);x.stroke();
+ let size=awake?118:108;
+ x.save();x.translate(bx,by+bob);x.rotate(cradleAngle+tilt);
+ x.scale(scale,scale*(awake?1:1+Math.sin(t/780)*.008));
+ x.drawImage(babyCanvas,-size/2,-size,size,size);
+ if(flash>0.04){
+  x.globalCompositeOperation='source-atop';
+  x.fillStyle=`rgba(255,240,200,${Math.min(flash*1.4,.5)})`;
+  x.fillRect(-size/2,-size,size,size);
+  x.globalCompositeOperation='source-over';
  }
- x.restore();
- x.strokeStyle='#ffd9b3';x.lineWidth=8;x.lineCap='round';
- let armA=awake?Math.sin(t/80)*.7-.6:-.25;
- x.beginPath();x.moveTo(8,-18);
- x.lineTo(8+Math.cos(armA)*24,-18+Math.sin(armA)*24-10);x.stroke();
  x.restore();
  if(!awake&&!stirring){
-  x.fillStyle='rgba(190,220,255,.9)';x.font='900 17px system-ui';
+  x.font='900 17px system-ui';
   for(let i=0;i<3;i++){
-   let p=((t/900)+i/3)%1;x.globalAlpha=1-p;
-   x.fillText('Z',bx-48+p*22,by-58-p*42);
+   let p=((t/950)+i/3)%1;x.globalAlpha=1-p;
+   x.fillStyle=i===2?'#ffd60a':'rgba(190,220,255,.95)';
+   x.fillText(i===2?'♪':'Z',bx+34+p*24,by-92-p*42);
   }
   x.globalAlpha=1;
  }
  if(awake){
   x.fillStyle='#aee7ff';
-  for(let i=0;i<6;i++){
-   let p=((t/420)+i/6)%1;x.globalAlpha=1-p;
-   x.beginPath();x.ellipse(bx-52+(i%2)*34,by-34+p*44,3,5,0,0,7);x.fill();
+  for(let i=0;i<7;i++){
+   let p=((t/430)+i/7)%1;x.globalAlpha=1-p;
+   x.beginPath();x.ellipse(bx-38+(i%2)*76,by-72+p*52,3.2,5.4,0,0,7);x.fill();
   }
-  x.globalAlpha=1;
+  x.globalAlpha=1;x.font='900 22px system-ui';x.fillStyle='#ff3355';
+  x.fillText('!',bx+42,by-104+Math.sin(t/90)*4);
+ }
+ if(stirring){
+  x.font='900 18px system-ui';x.fillStyle='#ffd60a';
+  x.globalAlpha=.65+Math.sin(t/200)*.35;
+  x.fillText('?',bx+40,by-100+Math.sin(t/300)*4);x.globalAlpha=1;
  }
 }
 
@@ -508,8 +530,7 @@ function explode(r,byPlayer){
   if(r.type==='gold'&&lives<3){lives++;showMsg('LEBEN +1','#ffd60a')}
   if(tooLow){
    baby-=26;setMood(-.34);lineVel-=80;
-   showMsg('UNTER DER LINIE!','#ff3355');sCrowd(false);
-   hud();
+   showMsg('UNTER DER LINIE!','#ff3355');sCrowd(false);hud();
    if(baby<=0){baby=0;hud();return endGame('Das Baby ist wach. Die Nacht ist vorbei.')}
   }
  }else{
@@ -655,7 +676,7 @@ function loop(t){
   x.fillStyle='#fff';x.font='900 15px system-ui';x.textAlign='center';
   x.fillText('DIETER SCHIMPFT',W/2,lineAt(W/2,t)+30);x.textAlign='left';
  }
- drawBaby(t);
+ drawBaby(t,dt);
 
  rockets=rockets.filter(r=>{
   stepRocket(r,dt);
