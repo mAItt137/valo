@@ -1,0 +1,150 @@
+name: Dieter Stimme erzeugen
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/dieter-voice.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  voice:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Repo auschecken
+        uses: actions/checkout@v4
+
+      - name: Python einrichten
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Piper und ffmpeg installieren
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          pip install --upgrade piper-tts
+
+      - name: Deutsche Piper-Stimme herunterladen
+        run: |
+          mkdir -p voices dieter
+          curl -L -o voices/de_DE-thorsten-medium.onnx \
+            https://huggingface.co/rhasspy/piper-voices/resolve/main/de/de_DE/thorsten/medium/de_DE-thorsten-medium.onnx
+          curl -L -o voices/de_DE-thorsten-medium.onnx.json \
+            https://huggingface.co/rhasspy/piper-voices/resolve/main/de/de_DE/thorsten/medium/de_DE-thorsten-medium.onnx.json
+
+      - name: Dieter Sprüche erzeugen
+        run: |
+          cat > phrases.txt <<'EOF'
+          ruhe|Ruhe da unten!
+          dach|Mein Dach!
+          polizei|Ich ruf die Polizei!
+          baby|Das Baby!
+          wer|Wer war das?!
+          silvester|Silvester ist vorbei!
+          fenster|Meine Fenster!
+          knapp|Das war knapp!
+          gesehen|Ich hab alles gesehen!
+          ordnungsamt|Ordnungsamt!
+          auto|Mein Auto!
+          zahlt|Wer zahlt das?!
+          bischof|Da fliegt der Bischof aus dem Bett!
+          willibaldsburg|Die Willibaldsburg wackelt!
+          altmuehl|In der Altmühl landen die!
+          dom|Der Dom glockt schon von allein!
+          residenzplatz|Am Residenzplatz ist kein Platz mehr!
+          uni|Die Uni hat Ferien, Ruhe!
+          katze|Meine Katze sitzt im Beichtstuhl!
+          dollnstein|Das hört man bis nach Dollnstein!
+          mortuarium|Der Mortuarium-Geist ist wach!
+          burglicht|Auf der Burg geht das Licht an!
+          altmuehlkocht|Die Altmühl kocht bald!
+          landrat|Ich meld das dem Landrat!
+          weck|Weck ja das Baby nicht!
+          gut|Ok, das war gut!
+          EOF
+
+          while IFS='|' read -r name text; do
+            echo "Erzeuge $name: $text"
+            echo "$text" | piper \
+              --model voices/de_DE-thorsten-medium.onnx \
+              --output_file "dieter/$name.wav"
+
+            ffmpeg -y -i "dieter/$name.wav" \
+              -af "asetrate=22050*0.78,aresample=44100,atempo=1.08,volume=1.6" \
+              -codec:a libmp3lame -q:a 4 \
+              "dieter/$name.mp3"
+
+            rm "dieter/$name.wav"
+          done < phrases.txt
+
+      - name: Baby-Schrei erzeugen
+        run: |
+          cat > make_baby.py <<'PY'
+          import math, wave, struct, random
+
+          sample_rate = 44100
+          duration = 2.3
+          frames = []
+
+          for n in range(int(sample_rate * duration)):
+              t = n / sample_rate
+              cry = int(t / 0.52)
+              ct = t - cry * 0.52
+
+              if ct > 0.48:
+                  value = 0.0
+              else:
+                  base = 720 + cry * 70
+                  if ct < 0.13:
+                      freq = base * (0.82 + (1.28 - 0.82) * ct / 0.13)
+                  elif ct < 0.34:
+                      freq = base * (1.28 + (0.94 - 1.28) * (ct - 0.13) / 0.21)
+                  else:
+                      freq = base * (0.94 + (0.72 - 0.94) * (ct - 0.34) / 0.14)
+
+                  freq += math.sin(t * 2 * math.pi * 28) * 18
+                  phase = 2 * math.pi * freq * t
+
+                  value = (
+                      math.sin(phase) * 0.55 +
+                      math.sin(phase * 2) * 0.28 +
+                      math.sin(phase * 3) * 0.16 +
+                      math.sin(phase * 4.7) * 0.07
+                  )
+
+                  env = min(ct / 0.05, 1.0)
+                  if ct > 0.34:
+                      env *= max(0.0, 1.0 - (ct - 0.34) / 0.14)
+                  value *= env * 0.75
+
+              frames.append(struct.pack("<h", int(max(-1, min(1, value)) * 32767)))
+
+          with wave.open("baby-schrei.wav", "wb") as wav:
+              wav.setnchannels(1)
+              wav.setsampwidth(2)
+              wav.setframerate(sample_rate)
+              wav.writeframes(b"".join(frames))
+          PY
+
+          python make_baby.py
+          ffmpeg -y -i baby-schrei.wav \
+            -af "volume=1.5" \
+            -codec:a libmp3lame -q:a 4 \
+            baby-schrei.mp3
+          rm baby-schrei.wav make_baby.py
+
+      - name: Audiodateien committen
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add dieter/*.mp3 baby-schrei.mp3
+          if git diff --cached --quiet; then
+            echo "Keine Änderungen"
+          else
+            git commit -m "Dieter Stimme und Baby-Schrei erzeugt [skip ci]"
+            git push
+          fi
