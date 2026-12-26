@@ -15,26 +15,23 @@
 body{margin:0;font-family:system-ui;background:#03040c;color:#fff;overflow:hidden}
 #wrap{max-width:560px;margin:auto;position:relative}
 canvas{width:100%;height:100dvh;display:block;touch-action:none}
-#hud{position:absolute;top:0;left:0;right:0;padding:calc(14px + env(safe-area-inset-top)) 14px 12px;pointer-events:none}
+#hud{position:absolute;top:0;left:0;right:0;padding:calc(14px + env(safe-area-inset-top)) 14px 12px;pointer-events:none;display:none}
 #top{display:flex;justify-content:space-between;font-weight:1000;font-size:20px;text-shadow:0 2px 12px #000}
 #baby{margin:9px 8px 0;height:14px;background:rgba(255,255,255,.16);border-radius:99px;overflow:hidden;border:1px solid rgba(255,255,255,.35)}
 #babyFill{height:100%;width:100%;background:linear-gradient(90deg,#d90429,#ffd60a,#2a9d8f);transition:width .25s}
 #babyLabel{text-align:center;font-size:12px;font-weight:800;letter-spacing:2px;margin-top:4px;text-shadow:0 2px 8px #000}
 #msg{position:absolute;top:23%;left:0;right:0;text-align:center;font-size:29px;font-weight:1000;text-shadow:0 4px 22px #000;pointer-events:none;opacity:0;transition:opacity .18s}
-#version{position:absolute;bottom:calc(8px + env(safe-area-inset-bottom));right:12px;font-size:11px;color:rgba(255,255,255,.55);pointer-events:auto;padding:8px}
-#overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 26%,rgba(80,35,130,.55),rgba(3,4,12,.94) 72%);text-align:center;overflow:auto;padding:calc(24px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom))}
+#version{position:absolute;bottom:calc(8px + env(safe-area-inset-bottom));right:12px;font-size:11px;color:rgba(255,255,255,.55);pointer-events:auto;padding:8px;display:none}
+#overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,rgba(3,4,12,.18),rgba(3,4,12,.42) 55%,rgba(3,4,12,.88));text-align:center;overflow:auto;padding:calc(24px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom))}
 .box{width:100%;max-width:440px}
-.logo{font-size:50px;font-weight:1000;line-height:.95;background:linear-gradient(180deg,#fff,#ffd60a 55%,#ff7b00);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 20px rgba(255,150,0,.5))}
-.sub{color:#ffd60a;font-weight:900;letter-spacing:3px;margin:6px 0 16px}
-.rules{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:14px 0}
-.rule{background:rgba(18,24,56,.92);border:1px solid #33407c;border-radius:16px;padding:12px 6px;font-size:13px;color:#dbe4ff}
-.rule b{display:block;font-size:26px;margin-bottom:5px}
+.logo{font-size:54px;font-weight:1000;line-height:.95;background:linear-gradient(180deg,#fff,#ffd60a 55%,#ff7b00);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 20px rgba(255,150,0,.5))}
+.sub{color:#ffd60a;font-weight:900;letter-spacing:3px;margin:8px 0 14px;text-shadow:0 2px 12px #000}
 button{background:linear-gradient(180deg,#ff3355,#c4002f);color:#fff;border:none;border-radius:999px;padding:17px 34px;font-size:21px;font-weight:1000;box-shadow:0 8px 30px rgba(217,4,41,.55)}
 input{width:100%;padding:13px;border-radius:12px;border:1px solid #33407c;background:#0d1226;color:#fff;font-size:17px;text-align:center;margin:10px 0}
-table{width:100%;border-collapse:collapse;margin:12px 0;font-size:15px}
-td{padding:7px 4px;border-bottom:1px solid #26305c;text-align:left}
+table{width:100%;border-collapse:collapse;margin:10px 0;font-size:15px;background:rgba(5,7,15,.55);border-radius:14px}
+td{padding:7px 8px;border-bottom:1px solid rgba(38,48,92,.8);text-align:left}
 td:last-child{text-align:right;font-weight:900}tr.me{color:#ffd60a}
-.small{color:#9fb0e8;font-size:13px}
+.small{color:#c7d2fe;font-size:13px}
 #splash{position:absolute;inset:0;z-index:30;overflow:hidden;background:#03040c;transition:opacity .45s}
 #splash img{width:100%;height:100%;object-fit:cover;animation:burgZoom 2.6s ease-out forwards}
 #splash .shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(3,4,12,.15),rgba(3,4,12,.25) 45%,rgba(3,4,12,.92))}
@@ -45,8 +42,8 @@ td:last-child{text-align:right;font-weight:900}tr.me{color:#ffd60a}
 #fuseBox{position:relative;width:220px;height:220px;margin:auto}
 #fuseSpark{position:absolute;width:34px;height:34px;margin:-17px 0 0 -17px;font-size:30px;line-height:34px;filter:drop-shadow(0 0 14px #ffb703);pointer-events:none}
 #fuseCount{font-size:54px;font-weight:1000;color:#ffd60a;text-shadow:0 4px 24px rgba(255,150,0,.65);margin-top:8px}
-.warn{background:linear-gradient(180deg,rgba(217,4,41,.28),rgba(120,0,25,.32));border:1px solid #ff3355;border-radius:16px;padding:12px;margin:12px 0;color:#ffe3e8;font-weight:900;line-height:1.35}
-.howto{text-align:left;background:rgba(18,24,56,.94);border:1px solid #33407c;border-radius:16px;padding:14px;margin:12px 0;color:#dbe4ff;font-size:14px;line-height:1.55}
+.warn{background:linear-gradient(180deg,rgba(217,4,41,.34),rgba(120,0,25,.4));border:1px solid #ff3355;border-radius:16px;padding:12px;margin:12px 0;color:#ffe3e8;font-weight:900;line-height:1.35;backdrop-filter:blur(3px)}
+.howto{text-align:left;background:rgba(18,24,56,.96);border:1px solid #33407c;border-radius:16px;padding:14px;margin:12px 0;color:#dbe4ff;font-size:14px;line-height:1.55}
 .howto b{color:#ffd60a}
 </style></head><body><div id="wrap">
 <canvas id="c"></canvas>
@@ -93,21 +90,22 @@ td:last-child{text-align:right;font-weight:900}tr.me{color:#ffd60a}
 </div>
 
 <script>
-const VERSION='1.10.0';
+const VERSION='1.10.1';
 const GAME_URL=new URL('./',window.location.href).href;
 const RELEASES=[
- ['1.10.0','End-Screen deckend mit eingefrorenem Ergebnis, Überwachungsraketen, seltene Super-Raketen, HowTo im Hauptmenü, Pause'],
- ['1.9.1','Dieter schimpft mit Sprechblasen, Installations-Diagnose zeigt den Grund'],
- ['1.9.0','Baby zwischen roter Linie und Raketenstart, rote Linie durchgehend sichtbar'],
- ['1.8.4','Update-Zündschnur: 5 Sekunden im Kreis brennen, dann Neustart'],
- ['1.8.3','Burg-Startanimation nach Schicht starten, End-Animation immer'],
- ['1.8.2','Burg-Hintergrund sichtbar, Rekord-Feuerwerk oder Mini-Rakete'],
- ['1.8.0','PWA-Update, Spiel-Link auf Urkunde, Pause bei App-Wechsel, Finale'],
+ ['1.10.1','Startbild nur Himmel und Burg, Spielelemente erst nach Start-Animation, Zündschnur Richtung korrigiert, Neustart mit Cache-Busting'],
+ ['1.10.0','End-Screen deckend, Überwachungsraketen, Super-Raketen, HowTo, Pause'],
+ ['1.9.1','Dieter schimpft mit Sprechblasen, Installations-Diagnose'],
+ ['1.9.0','Baby zwischen roter Linie und Raketenstart'],
+ ['1.8.4','Update-Zündschnur'],
+ ['1.8.3','Burg-Startanimation, End-Animation immer'],
+ ['1.8.2','Burg-Hintergrund, Rekord-Feuerwerk'],
+ ['1.8.0','PWA-Update, Urkunde, Finale'],
  ['1.7.0','PWA installieren, offline, Urkunde per WhatsApp'],
  ['1.6.0','Rote Linie ist Baby-Lautstärke'],
- ['1.5.0','Heuler, Zeit-Raketen, Raketen wegstoßen'],
+ ['1.5.0','Heuler, Zeit-Raketen, wegstoßen'],
  ['1.4.0','Baby-Bild, Dieter, roter Alarm'],
- ['1.3.0','Burg Eichstätt, Flugphysik mit RK4'],
+ ['1.3.0','Burg Eichstätt, Flugphysik'],
  ['1.2.0','Publikum, La-Ola, Goldband'],
  ['1.1.0','Nachtwache statt Raketen bauen'],
  ['1.0.0','Erste Version'],
@@ -115,7 +113,7 @@ const RELEASES=[
 const $=id=>document.getElementById(id);
 function escapeHTML(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function releaseHTML(){
- return `<div style="text-align:left;margin:14px 0">
+ return `<div style="text-align:left;margin:14px 0;background:rgba(5,7,15,.72);border-radius:14px;padding:10px">
   <div style="font-weight:900;color:#ffd60a;margin-bottom:7px">Version ${VERSION}</div>
   ${RELEASES.map(([v,txt])=>`<div style="display:flex;gap:10px;padding:6px 0;border-bottom:1px solid #26305c;font-size:13px"><b style="color:#ffd60a;min-width:52px">${v}</b><span style="color:#dbe4ff">${txt}</span></div>`).join('')}
  </div>`;
@@ -132,7 +130,7 @@ function howHTML(){
   <b>🖐️ Daneben tippen:</b> Rakete wird weggestoßen.<br>
   <b>〰️ Rote Linie:</b> Lautstärke vom Baby. Explosionen <b>unter</b> der Linie wecken es auf.<br>
   <b>★ Goldband:</b> Explosion dort gibt doppelte Punkte.<br>
-  <b>👁️ Überwachungsrakete:</b> 2 Treffer nötig, viele Punkte, Einschlag ist gefährlich.<br>
+  <b>👁️ Überwachungsrakete:</b> 2 Treffer nötig, viele Punkte.<br>
   <b>🌈 Super-Rakete:</b> Sehr selten. Treffer sprengt alle Raketen über der roten Linie.<br>
   <b>⏰ Zeit-Rakete:</b> +4 Sekunden und Zeitlupe.<br>
   <b>♥ Gold-Rakete:</b> Kann ein Leben zurückgeben.
@@ -216,16 +214,17 @@ async function installApp(){
  showStart();
 }
 function installHTML(){
- if(isInstalled())return `<div style="margin-top:12px;color:#2a9d8f;font-weight:900;font-size:14px">✓ Als App installiert</div>`;
- return `<div style="margin-top:12px">
-  <button onclick="installApp()" style="background:linear-gradient(180deg,#22d3ee,#0369a1);box-shadow:0 8px 26px rgba(34,211,238,.4);font-size:17px;padding:14px 26px">📲 Als App installieren</button>
-  ${installMsg?`<p class="small" style="margin-top:9px;text-align:left">${installMsg}</p>`:''}
+ if(isInstalled())return `<div style="margin-top:10px;color:#2a9d8f;font-weight:900;font-size:14px;text-shadow:0 2px 10px #000">✓ Als App installiert</div>`;
+ return `<div style="margin-top:10px">
+  <button onclick="installApp()" style="background:linear-gradient(180deg,#22d3ee,#0369a1);box-shadow:0 8px 26px rgba(34,211,238,.4);font-size:16px;padding:13px 24px">📲 Als App installieren</button>
+  ${installMsg?`<p class="small" style="margin-top:9px;text-align:left;background:rgba(5,7,15,.72);border-radius:12px;padding:10px">${installMsg}</p>`:''}
  </div>`;
 }
 
 const cv=$('c'),x=cv.getContext('2d',{alpha:false});
 let W,H,bg,rockets=[],score=0,combo=0,bestCombo=0,lives=3,baby=100,shake=0,flash=0,zoom=0;
-let playing=false,paused=false,pauseAt=0,endAt=0,spawnAt=0,wind=0,quality=.6,fpsAvg=60,lastFrame=performance.now(),fc=0;
+let playing=false,paused=false,pauseAt=0,gameVisible=false;
+let endAt=0,spawnAt=0,wind=0,quality=.6,fpsAvg=60,lastFrame=performance.now(),fc=0;
 let mood=0,lineY=0,lineVel=0,waveAmp=0,wavePhase=0,waveUntil=0,dieterUntil=0,goldOffset=0;
 let babyAwakeUntil=0,lastBabyState='sleep',dieterText='',dieterTextUntil=0,dieterDuration=2600,slowUntil=0;
 let finaleAnnounced=false,hiddenAt=0,partyUntil=0,versionTaps=0,endAnim=null,session=0;
@@ -499,40 +498,38 @@ function endButtons(){
  </div>`;
 }
 function goHome(){
- session++;playing=false;paused=false;endAnim=null;finalScore=null;
+ session++;playing=false;paused=false;gameVisible=false;endAnim=null;finalScore=null;
  rockets=[];score=0;combo=0;lives=3;baby=100;mood=0;
  dieterTextUntil=0;babyAwakeUntil=0;slowUntil=0;waveUntil=0;dieterUntil=0;
  pool.forEach(p=>p.alive=false);smoke.forEach(s=>s.alive=false);
- $('hud').style.display='block';$('msg').style.opacity=0;
- $('time').textContent='60';hud();showStart();
+ $('hud').style.display='none';$('version').style.display='none';$('msg').style.opacity=0;
+ $('time').textContent='60';showStart();
 }
 function showStart(){
- $('overlay').style.background='radial-gradient(circle at 50% 26%,rgba(80,35,130,.55),rgba(3,4,12,.94) 72%)';
+ gameVisible=false;
+ $('hud').style.display='none';$('version').style.display='none';$('msg').style.opacity=0;
+ $('overlay').style.background='linear-gradient(180deg,rgba(3,4,12,.18),rgba(3,4,12,.42) 55%,rgba(3,4,12,.88))';
  $('box').innerHTML=
  `<div class="logo">NACHT-<br>WACHE</div><div class="sub">EICHSTÄTT • DIE LINIE LEBT</div>
   <div class="warn">👶 DAS BABY DARF NICHT AUFWACHEN!<br>
   <span style="font-weight:700;font-size:13px">Explosionen unter der roten Linie wecken es auf. Schreit es, ist die Schicht sofort vorbei.</span></div>
-  <div class="rules">
-   <div class="rule"><b>🚀</b>Direkt treffen = sprengen<br>Daneben = wegstoßen</div>
-   <div class="rule"><b>〰️</b>Rote Linie = Baby-Lautstärke<br>Baby sitzt darunter</div>
-   <div class="rule"><b>★</b>Goldband treffen<br>= doppelte Punkte</div>
-  </div>
   ${boardHTML()}
-  <button onclick="startGame()">SCHICHT STARTEN</button>
-  <div style="margin-top:12px">
-   <button onclick="toggleHow()" style="background:linear-gradient(180deg,#33407c,#1c2450);box-shadow:0 8px 26px rgba(51,64,124,.5);font-size:17px;padding:14px 26px">❓ HowTo ${showHow?'▲':'▼'}</button>
+  <button onclick="startGame()" style="margin-top:8px">SCHICHT STARTEN</button>
+  <div style="margin-top:10px">
+   <button onclick="toggleHow()" style="background:linear-gradient(180deg,#33407c,#1c2450);box-shadow:0 8px 26px rgba(51,64,124,.5);font-size:16px;padding:13px 24px">❓ HowTo ${showHow?'▲':'▼'}</button>
   </div>
   ${howHTML()}
   ${installHTML()}
-  <div style="margin-top:14px">
-   <button onclick="toggleReleases()" style="background:none;box-shadow:none;color:#9fb0e8;font-size:14px;padding:8px">Version ${VERSION} ${showReleases?'▲':'▼'}</button>
+  <div style="margin-top:10px">
+   <button onclick="toggleReleases()" style="background:none;box-shadow:none;color:#dbe4ff;font-size:14px;padding:8px;text-shadow:0 2px 10px #000">Version ${VERSION} ${showReleases?'▲':'▼'}</button>
    ${showReleases?releaseHTML():''}
   </div>`;
  $('overlay').style.display='flex';
 }
 function showEnd(reason){
  let result=finalScore??score;
- $('hud').style.display='none';$('msg').style.opacity=0;
+ gameVisible=false;
+ $('hud').style.display='none';$('version').style.display='none';$('msg').style.opacity=0;
  $('overlay').style.background='#05070f';
  $('box').innerHTML=
  `<div class="logo" style="font-size:44px">${result}</div>
@@ -674,7 +671,7 @@ $('version').textContent='v'+VERSION;
 $('soundBtn').textContent=soundOn?'🔊 Ton':'🔇 Stumm';
 
 $('version').addEventListener('click',()=>{
- if(!W)return;
+ if(!W||!gameVisible)return;
  versionTaps++;
  if(versionTaps>=5){
   versionTaps=0;partyUntil=performance.now()+12000;
@@ -872,8 +869,7 @@ function drawRedAlert(t){
 /* RAKETEN */
 function spawnRocket(){
  let elapsed=Math.max(0,60-Math.min(60,Math.max(0,(endAt-performance.now())/1000)));
- let roll=Math.random();
- let type='normal';
+ let roll=Math.random(),type='normal';
  if(elapsed>20&&roll<.016&&!rockets.some(r=>r.type==='super'))type='super';
  else if(roll<.09)type='gold';
  else if(roll<.16&&elapsed>10)type='heuler';
@@ -911,9 +907,7 @@ function accel(r,vx,vy,angle,burn){
 }
 function stepRocket(r,dt){
  if(r.deflectCd>0)r.deflectCd-=dt;
- if(r.type==='heuler'&&r.burn<r.burnTime){
-  r.angle+=Math.sin(r.age*22+r.seed)*2.6*dt;r.spin+=dt*28;
- }
+ if(r.type==='heuler'&&r.burn<r.burnTime){r.angle+=Math.sin(r.age*22+r.seed)*2.6*dt;r.spin+=dt*28}
  if(r.type==='watch')r.angle+=Math.sin(r.age*3+r.seed)*.35*dt;
  let steps=Math.max(1,Math.round(dt*180)),h=dt/steps;
  for(let i=0;i<steps;i++){
@@ -944,8 +938,7 @@ function drawTrajectory(r){
 function drawRocket(r,t){
  let px=r.px,py=r.py;
  if(r.type==='watch'){
-  x.save();x.globalAlpha=.18+Math.sin(t/160)*.07;
-  x.fillStyle='#67e8f9';
+  x.save();x.globalAlpha=.18+Math.sin(t/160)*.07;x.fillStyle='#67e8f9';
   x.beginPath();x.moveTo(px,py);x.lineTo(px-42,py+120);x.lineTo(px+42,py+120);x.closePath();x.fill();
   x.restore();
  }
@@ -1052,10 +1045,7 @@ function explode(r,byPlayer){
   }else{
    setMood(.13);
    if(combo===5){showMsg('COMBO x5','#ffd60a');sCrowd(true)}
-   else if(combo===10){
-    showMsg('UNAUFHALTSAM','#ff8fa3');
-    dieterSchimpft(2200,'OK, DAS WAR GUT!');
-   }
+   else if(combo===10){showMsg('UNAUFHALTSAM','#ff8fa3');dieterSchimpft(2200,'OK, DAS WAR GUT!')}
   }
   let remainNow=(endAt-performance.now())/1000;
   if(remainNow<=10&&remainNow>0)pts*=2;
@@ -1111,7 +1101,7 @@ function startGame(){
  initAudio();AC.resume();
  session++;let mySession=session;
  score=0;combo=0;bestCombo=0;lives=3;baby=100;rockets=[];endAnim=null;
- finalScore=null;finalCombo=0;chainActive=false;paused=false;
+ finalScore=null;finalCombo=0;chainActive=false;paused=false;gameVisible=false;
  $('pauseBtn').textContent='⏸ Pause';
  resetStats();finaleAnnounced=false;
  mood=0;lineY=H*.68;lineVel=0;waveUntil=0;dieterUntil=0;goldOffset=0;
@@ -1122,9 +1112,12 @@ function startGame(){
  spawnAt=performance.now()+2200+450+2650;
  wind=(Math.random()-.5)*1.6;
  $('overlay').style.display='none';
- $('hud').style.display='block';hud();
+ $('hud').style.display='none';$('version').style.display='none';
  showBurgIntro(()=>{
   if(!playing||session!==mySession)return;
+  gameVisible=true;
+  $('hud').style.display='block';$('version').style.display='block';
+  hud();
   let now=performance.now();
   dieterText='WECK JA DAS BABY NICHT!';
   dieterDuration=2500;dieterTextUntil=now+2500;
@@ -1140,7 +1133,7 @@ function endGame(reason){
  finalScore=score;finalCombo=bestCombo;
  rockets=[];chainActive=false;
  $('overlay').style.display='none';
- $('hud').style.display='none';$('msg').style.opacity=0;
+ $('hud').style.display='none';$('version').style.display='none';$('msg').style.opacity=0;
  dieterTextUntil=0;babyAwakeUntil=0;slowUntil=0;flash=0;shake=0;
  let board=getBoard();
  let prevBest=board.length?Math.max(...board.map(e=>e.score)):0;
@@ -1158,7 +1151,7 @@ function endGame(reason){
 }
 
 cv.addEventListener('pointerdown',e=>{
- if(!playing||paused)return;
+ if(!playing||paused||!gameVisible)return;
  let rect=cv.getBoundingClientRect();
  let px=e.clientX-rect.left,py=e.clientY-rect.top;
  let best=null,bestD=92;
@@ -1198,6 +1191,14 @@ function loop(t){
   else if(fpsAvg<50)quality=Math.max(.42,quality-.07);
   else if(fpsAvg>57&&quality<.9)quality=Math.min(.9,quality+.06);
  }
+
+ /* Startbild und Endbild: nur Himmel und Burg */
+ if(!gameVisible&&!endAnim){
+  if(bg)x.drawImage(bg,0,0);
+  requestAnimationFrame(loop);
+  return;
+ }
+
  if(playing&&!paused){
   mood*=Math.pow(.55,dt);
   let target=H*.68-mood*H*.085-(t<dieterUntil?H*.055:0);
@@ -1393,10 +1394,15 @@ function loop(t){
 }
 requestAnimationFrame(loop);
 
-/* PWA UPDATE MIT ZÜNDSCHNUR */
+/* PWA UPDATE MIT ZÜNDSCHNUR UND ECHTEM NEUSTART */
 let waitingWorker=null,updating=false,fuseRunning=false;
 function showUpdate(worker){waitingWorker=worker;$('updateBar').style.display='block'}
 function hideUpdate(){$('updateBar').style.display='none'}
+function restartApp(){
+ let url=new URL(window.location.href);
+ url.searchParams.set('update',Date.now());
+ window.location.replace(url.toString());
+}
 function applyUpdate(){
  if(fuseRunning)return;
  fuseRunning=true;hideUpdate();
@@ -1418,7 +1424,8 @@ function applyUpdate(){
  }
  function frame(now){
   let p=Math.min((now-start)/duration,1);
-  circle.style.strokeDashoffset=String(circumference*p);
+  /* Negativ, damit Balken und Funke beide im Uhrzeigersinn laufen */
+  circle.style.strokeDashoffset=String(-circumference*p);
   let angle=-Math.PI/2+p*Math.PI*2,radius=84;
   spark.style.left=(110+Math.cos(angle)*radius)+'px';
   spark.style.top=(110+Math.sin(angle)*radius)+'px';
@@ -1432,19 +1439,23 @@ function applyUpdate(){
   if(p<1){requestAnimationFrame(frame);return}
   count.textContent='💥';spark.textContent='💥';sBoom(1.25);
   if(navigator.vibrate)navigator.vibrate([70,40,130]);
-  setTimeout(()=>{
-   if(waitingWorker){
-    updating=true;
-    waitingWorker.postMessage({type:'SKIP_WAITING'});
-    setTimeout(()=>location.reload(),1200);
-   }else location.reload();
+  setTimeout(async()=>{
+   updating=true;
+   try{
+    let reg=await navigator.serviceWorker?.getRegistration();
+    let worker=waitingWorker||reg?.waiting;
+    if(worker)worker.postMessage({type:'SKIP_WAITING'});
+    if(reg)await reg.update().catch(()=>{});
+   }catch(e){}
+   /* Cache-Busting: neue URL steht nicht im alten Cache */
+   setTimeout(restartApp,650);
   },420);
  }
  requestAnimationFrame(frame);
 }
 if('serviceWorker' in navigator){
  navigator.serviceWorker.addEventListener('controllerchange',()=>{
-  if(updating)location.reload();
+  if(updating)restartApp();
  });
  window.addEventListener('load',async()=>{
   try{
