@@ -69,9 +69,10 @@ td:last-child{text-align:right;font-weight:900}tr.me{color:#ffd60a}
 </div>
 
 <script>
-const VERSION='1.8.1';
+const VERSION='1.8.2';
 const GAME_URL=new URL('./',window.location.href).href;
 const RELEASES=[
+ ['1.8.2','Burg-Hintergrund sichtbar, End-Animation: 5s Feuerwerk bei neuem Rekord, sonst eine Mini-Rakete als Sternchen, dann Ergebnis mit Urkunde'],
  ['1.8.1','Performance optimiert, Startmenü nach dem Spiel, Baby schießt nicht mehr hinter den Punkten, Burg-Startanimation beim ersten Start'],
  ['1.8.0','PWA-Update erkennen und ausführen, Spiel-Link auf der Urkunde, Pause bei App-Wechsel, Ton-Schalter, Finale mit doppelten Punkten'],
  ['1.7.1','Oberer Balken mit Safe-Area, Dieter kommt von links und warnt vor dem Start, Urkunde im Silvester-Style'],
@@ -95,7 +96,6 @@ function releaseHTML(){
 let showReleases=false;
 function toggleReleases(){showReleases=!showReleases;showStart()}
 
-/* START-ANIMATION BEIM ERSTEN START */
 function maybeSplash(){
  if(localStorage.getItem('nachtwache_splash_seen'))return;
  localStorage.setItem('nachtwache_splash_seen','1');
@@ -152,7 +152,7 @@ let W,H,bg,rockets=[],score=0,combo=0,bestCombo=0,lives=3,baby=100,shake=0,flash
 let playing=false,endAt=0,spawnAt=0,wind=0,quality=.6,fpsAvg=60,lastFrame=performance.now(),fc=0;
 let mood=0,lineY=0,lineVel=0,waveAmp=0,wavePhase=0,waveUntil=0,dieterUntil=0,goldOffset=0;
 let babyAwakeUntil=0,lastBabyState='sleep',dieterText='',dieterTextUntil=0,dieterDuration=2600,slowUntil=0;
-let finaleAnnounced=false,hiddenAt=0,partyUntil=0,versionTaps=0;
+let finaleAnnounced=false,hiddenAt=0,partyUntil=0,versionTaps=0,endAnim=null;
 let soundOn=localStorage.getItem('nachtwache_sound')!=='aus';
 const DIETER_SPRUECHE=['RUHE DA UNTEN!','MEIN DACH!','ICH RUF DIE POLIZEI!','DAS BABY!!','WER WAR DAS?!','SILVESTER IST VORBEI!'];
 
@@ -211,7 +211,6 @@ function lineAt(px,t){
 }
 function goldAt(px,t){return lineAt(px,t)-54-goldOffset}
 
-/* PERFORMANCE: Linie einmal pro Bild berechnen und wiederverwenden */
 let linePts=[];
 function computeLinePoints(t,vol){
  linePts.length=0;
@@ -238,6 +237,9 @@ function spawnSmoke(o){let s=smoke[sH];sH=(sH+1)%28;Object.assign(s,o,{alive:tru
 
 let burgImg=new Image(),burgReady=false;
 burgImg.onload=()=>{burgReady=true;buildBG()};
+burgImg.onerror=()=>{
+ if(!burgImg.src.includes('Burg.jpg'))burgImg.src='Burg.jpg';
+};
 burgImg.src='burg.jpg';
 
 function buildBG(){
@@ -251,14 +253,15 @@ function buildBG(){
  g.globalAlpha=1;g.fillStyle='#f5eeda';g.beginPath();g.arc(W-46,50,17,0,7);g.fill();
  g.fillStyle='#101a45';g.beginPath();g.arc(W-38,44,15,0,7);g.fill();
  if(burgReady){
-  let bh=H*0.46,bw=bh*(burgImg.width/burgImg.height);
+  let bh=H*0.62,bw=bh*(burgImg.width/burgImg.height);
   if(bw<W){bw=W;bh=bw*(burgImg.height/burgImg.width)}
   let bx=(W-bw)/2,by=H-bh;
   g.drawImage(burgImg,bx,by,bw,bh);
-  let fade=g.createLinearGradient(0,by,0,by+bh*0.42);
-  fade.addColorStop(0,'rgba(16,26,69,1)');fade.addColorStop(1,'rgba(16,26,69,0)');
-  g.fillStyle=fade;g.fillRect(0,by,W,bh*0.42);
-  g.fillStyle='rgba(3,5,18,.26)';g.fillRect(0,by,W,bh);
+  let fade=g.createLinearGradient(0,by,0,by+bh*0.34);
+  fade.addColorStop(0,'rgba(16,26,69,1)');
+  fade.addColorStop(1,'rgba(16,26,69,0)');
+  g.fillStyle=fade;g.fillRect(0,by,W,bh*0.34);
+  g.fillStyle='rgba(10,16,52,.14)';g.fillRect(0,by,W,bh);
  }else{
   for(let i=0;i<6;i++){
    let hx=i*W/6+4,hw=W/6-8,hh=92+(i%3)*26,hy=H-hh;
@@ -414,7 +417,7 @@ function endButtons(){
  </div>`;
 }
 function goHome(){
- playing=false;
+ playing=false;endAnim=null;
  rockets=[];score=0;combo=0;lives=3;baby=100;mood=0;
  dieterTextUntil=0;babyAwakeUntil=0;slowUntil=0;waveUntil=0;dieterUntil=0;
  pool.forEach(p=>p.alive=false);
@@ -602,7 +605,6 @@ maybeSplash();
 document.getElementById('version').textContent='v'+VERSION;
 document.getElementById('soundBtn').textContent=soundOn?'🔊 Ton':'🔇 Stumm';
 
-/* ÜBERRASCHUNG */
 document.getElementById('version').addEventListener('click',()=>{
  versionTaps++;
  if(versionTaps>=5){
@@ -986,7 +988,7 @@ function explode(r,byPlayer){
 }
 function startGame(){
  initAudio();AC.resume();
- score=0;combo=0;bestCombo=0;lives=3;baby=100;rockets=[];
+ score=0;combo=0;bestCombo=0;lives=3;baby=100;rockets=[];endAnim=null;
  resetStats();finaleAnnounced=false;
  mood=0;lineY=H*.68;lineVel=0;waveUntil=0;dieterUntil=0;goldOffset=0;
  babyAwakeUntil=0;lastBabyState='sleep';slowUntil=0;
@@ -1005,13 +1007,22 @@ function startGame(){
 }
 function endGame(reason){
  if(!playing)return;playing=false;
- /* Nichts schießt mehr hinter dem End-Screen */
  rockets=[];
- pool.forEach(p=>p.alive=false);
- smoke.forEach(s=>s.alive=false);
  dieterTextUntil=0;babyAwakeUntil=0;slowUntil=0;flash=0;shake=0;
- if(navigator.vibrate)navigator.vibrate([70,40,70,40,160]);
- setTimeout(()=>showEnd(reason),650);
+ let board=getBoard();
+ let prevBest=board.length?Math.max(...board.map(e=>e.score)):0;
+ let isRecord=score>prevBest&&score>0;
+ let now=performance.now();
+ if(isRecord){
+  endAnim={type:'record',until:now+5000,nextBurst:0,reason};
+  showMsg('🏆 NEUER REKORD!','#ffd60a');
+  sCrowd(true);
+  if(navigator.vibrate)navigator.vibrate([60,40,60,40,160]);
+  setTimeout(()=>{endAnim=null;showEnd(reason)},5100);
+ }else{
+  endAnim={type:'bad',until:now+2800,start:now,exploded:false,reason};
+  setTimeout(()=>{endAnim=null;showEnd(reason)},2900);
+ }
 }
 
 cv.addEventListener('pointerdown',e=>{
@@ -1162,6 +1173,75 @@ function loop(t){
   x.fillText('DIETER SCHIMPFT',W/2,lineY+34);x.textAlign='left';
  }
  drawBaby(t,dt);
+
+ /* END-ANIMATION */
+ if(endAnim){
+  let now=performance.now();
+  if(burgReady){
+   let bh=H*0.62,bw=bh*(burgImg.width/burgImg.height);
+   if(bw<W){bw=W;bh=bw*(burgImg.height/burgImg.width)}
+   x.globalAlpha=.92;
+   x.drawImage(burgImg,(W-bw)/2,H-bh,bw,bh);
+   x.globalAlpha=1;
+  }
+  if(endAnim.type==='record'){
+   if(now>=endAnim.nextBurst){
+    endAnim.nextBurst=now+420+Math.random()*260;
+    let cx=40+Math.random()*(W-80);
+    let cy=H*.14+Math.random()*H*.26;
+    let color=FX[Math.floor(Math.random()*FX.length)];
+    sBoom(1.15);
+    for(let i=0;i<78;i++){
+     let a=i/78*Math.PI*2+Math.random()*.1;
+     let speed=(5.5+Math.random()*8)*PPM;
+     spawn({
+      x:cx,y:cy,
+      vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,
+      k:dragK(.0018,.01)*PPM,
+      life:85+Math.random()*55,
+      c:i%3===0?'#ffffff':color,
+      r:2.1
+     });
+    }
+    spawnSmoke({x:cx,y:cy,r:26,life:60,c:color});
+   }
+   x.fillStyle='#ffd60a';x.font='1000 30px system-ui';x.textAlign='center';
+   x.fillText('🏆 NEUER REKORD 🏆',W/2,H*.12+Math.sin(t/180)*4);
+   x.textAlign='left';
+  }else{
+   let p=Math.min((now-endAnim.start)/1500,1);
+   let rx=W/2+Math.sin(p*9)*7;
+   let ry=H-78-p*H*.46;
+   if(p<1){
+    x.save();x.translate(rx,ry);x.rotate(Math.sin(p*9)*.12);
+    x.fillStyle='#8fa3ff';
+    x.beginPath();x.roundRect(-4,-11,8,20,3);x.fill();
+    x.fillStyle='#fff';
+    x.beginPath();x.moveTo(-4,-11);x.lineTo(0,-19);x.lineTo(4,-11);x.fill();
+    x.fillStyle='#ffb703';
+    x.beginPath();
+    x.moveTo(-3,9);x.quadraticCurveTo(0,9+10+Math.random()*8,3,9);
+    x.fill();
+    x.restore();
+    if(fc%3===0)spawn({
+     x:rx,y:ry+12,vx:(Math.random()-.5)*36,vy:70+Math.random()*40,
+     k:2,life:22,c:'#cbd5e1',r:1.3
+    });
+   }else if(!endAnim.exploded){
+    endAnim.exploded=true;
+    sHit(0);
+    for(let i=0;i<14;i++){
+     let a=i/14*Math.PI*2;
+     spawn({
+      x:rx,y:ry,
+      vx:Math.cos(a)*58,vy:Math.sin(a)*58,
+      k:2.4,life:42,c:i%2?'#ffffff':'#ffd60a',r:1.7
+     });
+    }
+    showMsg('...','#9fb0e8');
+   }
+  }
+ }
 
  rockets=rockets.filter(r=>{
   stepRocket(r,dt);
