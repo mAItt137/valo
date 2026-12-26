@@ -41,6 +41,10 @@ td:last-child{text-align:right;font-weight:900}tr.me{color:#ffd60a}
 #splash .title{position:absolute;left:0;right:0;bottom:16%;text-align:center;animation:splashTitle 2.6s ease-out forwards}
 @keyframes burgZoom{from{transform:scale(1.28);filter:brightness(.55)}to{transform:scale(1.02);filter:brightness(1)}}
 @keyframes splashTitle{0%{opacity:0;transform:translateY(34px)}35%{opacity:1;transform:translateY(0)}82%{opacity:1}100%{opacity:1}}
+#fuseOverlay{position:absolute;inset:0;z-index:40;display:none;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 42%,rgba(80,35,130,.55),rgba(3,4,12,.96) 75%);text-align:center}
+#fuseBox{position:relative;width:220px;height:220px;margin:auto}
+#fuseSpark{position:absolute;width:34px;height:34px;margin:-17px 0 0 -17px;font-size:30px;line-height:34px;filter:drop-shadow(0 0 14px #ffb703);pointer-events:none}
+#fuseCount{font-size:54px;font-weight:1000;color:#ffd60a;text-shadow:0 4px 24px rgba(255,150,0,.65);margin-top:8px}
 </style></head><body><div id="wrap">
 <canvas id="c"></canvas>
 <div id="hud">
@@ -56,6 +60,22 @@ td:last-child{text-align:right;font-weight:900}tr.me{color:#ffd60a}
  <button onclick="applyUpdate()" style="font-size:16px;padding:12px 24px">Jetzt aktualisieren</button>
  <button onclick="hideUpdate()" style="background:none;box-shadow:none;color:#9fb0e8;font-size:14px;padding:12px">Später</button>
 </div>
+<div id="fuseOverlay">
+ <div>
+  <div id="fuseBox">
+   <svg width="220" height="220" viewBox="0 0 220 220">
+    <circle cx="110" cy="110" r="84" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="7" stroke-linecap="round"/>
+    <circle id="fuseCircle" cx="110" cy="110" r="84" fill="none" stroke="#ffb703" stroke-width="7" stroke-linecap="round"
+      stroke-dasharray="527.8" stroke-dashoffset="0" transform="rotate(-90 110 110)"/>
+    <text x="110" y="126" text-anchor="middle" font-size="54">🚀</text>
+   </svg>
+   <div id="fuseSpark">🔥</div>
+  </div>
+  <div id="fuseCount">5</div>
+  <div style="font-weight:1000;color:#fff;font-size:20px">Update wird gezündet...</div>
+  <div class="small" style="margin-top:6px">Die Nachtwache startet gleich neu.</div>
+ </div>
+</div>
 <div id="overlay"><div class="box" id="box"></div></div>
 <div id="splash" style="display:none">
  <img src="burg.jpg" alt="">
@@ -69,9 +89,10 @@ td:last-child{text-align:right;font-weight:900}tr.me{color:#ffd60a}
 </div>
 
 <script>
-const VERSION='1.8.3';
+const VERSION='1.8.4';
 const GAME_URL=new URL('./',window.location.href).href;
 const RELEASES=[
+ ['1.8.4','Update-Zündschnur: 5 Sekunden im Kreis brennen, dann Neustart der App'],
  ['1.8.3','Burg-Startanimation nach Schicht starten, End-Animation immer bei Zeitende oder Baby-Schreien'],
  ['1.8.2','Burg-Hintergrund sichtbar, End-Animation: 5s Feuerwerk bei neuem Rekord, sonst eine Mini-Rakete als Sternchen, dann Ergebnis mit Urkunde'],
  ['1.8.1','Performance optimiert, Startmenü nach dem Spiel, Baby schießt nicht mehr hinter den Punkten, Burg-Startanimation beim ersten Start'],
@@ -97,7 +118,6 @@ function releaseHTML(){
 let showReleases=false;
 function toggleReleases(){showReleases=!showReleases;showStart()}
 
-/* BURG-ANIMATION NACH SCHICHT STARTEN */
 let introTimer=null;
 function showBurgIntro(done){
  let splash=document.getElementById('splash');
@@ -1306,8 +1326,8 @@ function loop(t){
 }
 requestAnimationFrame(loop);
 
-/* PWA UPDATE ERKENNEN UND AUSFÜHREN */
-let waitingWorker=null,updating=false;
+/* PWA UPDATE MIT ZÜNDSCHNUR */
+let waitingWorker=null,updating=false,fuseRunning=false;
 function showUpdate(worker){
  waitingWorker=worker;
  document.getElementById('updateBar').style.display='block';
@@ -1316,9 +1336,66 @@ function hideUpdate(){
  document.getElementById('updateBar').style.display='none';
 }
 function applyUpdate(){
- if(!waitingWorker){location.reload();return}
- updating=true;
- waitingWorker.postMessage({type:'SKIP_WAITING'});
+ if(fuseRunning)return;
+ fuseRunning=true;
+ hideUpdate();
+ let overlay=document.getElementById('fuseOverlay');
+ let circle=document.getElementById('fuseCircle');
+ let spark=document.getElementById('fuseSpark');
+ let count=document.getElementById('fuseCount');
+ overlay.style.display='flex';
+ let circumference=527.8;
+ let duration=5000;
+ let start=performance.now();
+ let lastSecond=6;
+ if(AC&&soundOn){
+  try{
+   let t=AC.currentTime;
+   let src=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();
+   src.buffer=noiseBuf(5);
+   f.type='highpass';f.frequency.value=4200;
+   g.gain.setValueAtTime(.0001,t);
+   g.gain.exponentialRampToValueAtTime(.07,t+.25);
+   g.gain.setValueAtTime(.07,t+4.55);
+   g.gain.exponentialRampToValueAtTime(.0001,t+5);
+   src.connect(f).connect(g);out(g,.18);
+   src.start(t);src.stop(t+5);
+  }catch(e){}
+ }
+ function frame(now){
+  let p=Math.min((now-start)/duration,1);
+  circle.style.strokeDashoffset=String(circumference*p);
+  let angle=-Math.PI/2+p*Math.PI*2;
+  let radius=84;
+  spark.style.left=(110+Math.cos(angle)*radius)+'px';
+  spark.style.top=(110+Math.sin(angle)*radius)+'px';
+  spark.style.transform='scale('+(1+Math.sin(now/45)*.22)+') rotate('+(Math.sin(now/60)*18)+'deg)';
+  let second=Math.max(1,Math.ceil(5-p*5));
+  if(second!==lastSecond){
+   lastSecond=second;
+   count.textContent=second;
+   if(navigator.vibrate)navigator.vibrate(24);
+   sHit(5-second);
+  }
+  if(p<1){
+   requestAnimationFrame(frame);
+   return;
+  }
+  count.textContent='💥';
+  spark.textContent='💥';
+  sBoom(1.25);
+  if(navigator.vibrate)navigator.vibrate([70,40,130]);
+  setTimeout(()=>{
+   if(waitingWorker){
+    updating=true;
+    waitingWorker.postMessage({type:'SKIP_WAITING'});
+    setTimeout(()=>location.reload(),1200);
+   }else{
+    location.reload();
+   }
+  },420);
+ }
+ requestAnimationFrame(frame);
 }
 if('serviceWorker' in navigator){
  navigator.serviceWorker.addEventListener('controllerchange',()=>{
