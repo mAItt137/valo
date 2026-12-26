@@ -95,7 +95,7 @@ td:last-child{text-align:right;font-weight:900}tr.me{color:#ffd60a}
  <div id="fuseBox">
   <svg width="220" height="220" viewBox="0 0 220 220">
    <circle cx="110" cy="110" r="84" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="7"/>
-   <circle id="fuseCircle" cx="110" cy="110" r="84" fill="none" stroke="#ffb703" stroke-width="7" stroke-linecap="round" stroke-dasharray="527.8" stroke-dashoffset="0" transform="rotate(-90 110 110)"/>
+   <circle id="fuseCircle" cx="110" cy="110" r="84" fill="none" stroke="#ffb703" stroke-width="7" stroke-linecap="round" stroke-dasharray="527.8" stroke-dashoffset="527.8" transform="rotate(-90 110 110)"/>
    <text x="110" y="126" text-anchor="middle" font-size="54">🚀</text>
   </svg><div id="fuseSpark">🔥</div>
  </div>
@@ -108,33 +108,25 @@ td:last-child{text-align:right;font-weight:900}tr.me{color:#ffd60a}
 </div>
 
 <script>
-const VERSION='1.16.1';
+const VERSION='1.17.0';
 const GAME_URL=new URL('./',window.location.href).href;
 const $=id=>document.getElementById(id);
 function escapeHTML(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 
 const JP_DICT={
- '花火':'Hanabi = Feuerwerk, wörtlich Feuer-Blume',
- '花火大会':'Hanabi Taikai = großes Feuerwerksfest',
- 'おみくじ':'Omikuji = Glückszettel am Schrein',
- '大吉':'Daikichi = großes Glück','吉':'Kichi = Glück',
- '中吉':'Chukichi = mittleres Glück','小吉':'Shokichi = kleines Glück',
- '末吉':'Suekichi = spätes Glück','凶':'Kyo = Unglück, aber nur heute',
- '段位':'Dan-i = Rangstufe','花火名人':'Hanabi Meijin = Feuerwerks-Meister',
- '八段':'Hachidan = 8. Dan','六段':'Rokudan = 6. Dan','四段':'Yondan = 4. Dan',
- '二段':'Nidan = 2. Dan','初段':'Shodan = 1. Dan','一級':'Ikkyu = 1. Kyu',
- '見習い':'Minarai = Lehrling','太鼓':'Taiko = japanische Trommel',
- '桜':'Sakura = Kirschblüte','桜吹雪':'Sakura Fubuki = Kirschblüten-Schneesturm',
- '集中':'Shuchu = Konzentration, Fokus',
- '割物':'Warimono = kugelförmige Feuerwerksbombe',
- '冠':'Kamuro = goldene Weide mit langen Funkenhaaren',
- '千輪':'Senrin = tausend Ringe, viele kleine Explosionen',
- '枝垂れ':'Shidare = herabhängende Weide',
- '仕掛け':'Shikake = Boden-Feuerwerk, Niagara-Wasserfall',
- '尺玉':'Shakudama = riesige Feuerwerkskugel',
- 'たまや':'Tamaya! = traditioneller Ruf beim Feuerwerk',
- 'かぎや':'Kagiya! = traditioneller Ruf beim Feuerwerk',
- '夜空':'Yozora = Nachthimmel','夏祭り':'Natsumatsuri = Sommerfest'
+ '花火':'Hanabi = Feuerwerk, wörtlich Feuer-Blume','花火大会':'Hanabi Taikai = großes Feuerwerksfest',
+ 'おみくじ':'Omikuji = Glückszettel am Schrein','大吉':'Daikichi = großes Glück','吉':'Kichi = Glück',
+ '中吉':'Chukichi = mittleres Glück','小吉':'Shokichi = kleines Glück','末吉':'Suekichi = spätes Glück',
+ '凶':'Kyo = Unglück, aber nur heute','段位':'Dan-i = Rangstufe','花火名人':'Hanabi Meijin = Feuerwerks-Meister',
+ '八段':'Hachidan = 8. Dan','六段':'Rokudan = 6. Dan','四段':'Yondan = 4. Dan','二段':'Nidan = 2. Dan',
+ '初段':'Shodan = 1. Dan','一級':'Ikkyu = 1. Kyu','見習い':'Minarai = Lehrling',
+ '太鼓':'Taiko = japanische Trommel','桜':'Sakura = Kirschblüte','桜吹雪':'Sakura Fubuki = Kirschblüten-Schneesturm',
+ '集中':'Shuchu = Konzentration, Fokus','割物':'Warimono = kugelförmige Feuerwerksbombe',
+ '冠':'Kamuro = goldene Weide','千輪':'Senrin = tausend Ringe','枝垂れ':'Shidare = herabhängende Weide',
+ '仕掛け':'Shikake = Boden-Feuerwerk','尺玉':'Shakudama = riesige Feuerwerkskugel',
+ 'たまや':'Tamaya! = traditioneller Ruf beim Feuerwerk','かぎや':'Kagiya! = traditioneller Ruf beim Feuerwerk',
+ '夜空':'Yozora = Nachthimmel','夏祭り':'Natsumatsuri = Sommerfest',
+ '雨':'Ame = Regen','雪':'Yuki = Schnee','霧':'Kiri = Nebel','風':'Kaze = Wind'
 };
 function jp(word){return `<span class="jp" data-jp="${word}">${word}</span>`}
 let jpTipTimer=null;
@@ -142,8 +134,7 @@ document.addEventListener('click',e=>{
  const el=e.target.closest('.jp');if(!el)return;
  const word=el.dataset.jp,tip=$('jpTip');
  tip.innerHTML=`${word}<small>${JP_DICT[word]||'Japanisch'}</small>`;
- tip.style.display='block';
- clearTimeout(jpTipTimer);
+ tip.style.display='block';clearTimeout(jpTipTimer);
  jpTipTimer=setTimeout(()=>tip.style.display='none',3400);
 });
 
@@ -160,13 +151,13 @@ function omikuji(){
  return list[seed%list.length];
 }
 function rankFor(score){
- if(score>=30000)return '花火名人 HANABI MEISTER';
- if(score>=22000)return '八段 8. DAN';
- if(score>=16000)return '六段 6. DAN';
- if(score>=11000)return '四段 4. DAN';
- if(score>=7000)return '二段 2. DAN';
- if(score>=4000)return '初段 1. DAN';
- if(score>=2000)return '一級 1. KYU';
+ if(score>=90000)return '花火名人 HANABI MEISTER';
+ if(score>=65000)return '八段 8. DAN';
+ if(score>=45000)return '六段 6. DAN';
+ if(score>=30000)return '四段 4. DAN';
+ if(score>=18000)return '二段 2. DAN';
+ if(score>=10000)return '初段 1. DAN';
+ if(score>=5000)return '一級 1. KYU';
  return '見習い LEHRLING';
 }
 function rankHTML(score){
@@ -182,25 +173,23 @@ function howHTML(){
  return `<div class="howto">
  <b>🎯 Ziel:</b> 60 Sekunden Eichstätt schützen.<br>
  <b>👶 Baby:</b> Explosionen unter der roten Linie wecken es.<br>
- <b>🔥 Risiko:</b> Knapp darüber x2, extrem knapp PERFEKT x3.<br>
- <b>${jp('太鼓')}:</b> PERFEKT gibt Taiko, Schockwelle und Fokus.<br>
- <b>${jp('桜')}:</b> Ab Combo 10 blüht Eichstätt.<br>
- <b>${jp('割物')} Warimono:</b> Perfekte Kugel.<br>
- <b>${jp('冠')} Kamuro:</b> Goldene Weide.<br>
- <b>${jp('千輪')} Senrin:</b> Tausend Ringe.<br>
- <b>${jp('たまや')} / ${jp('かぎや')}:</b> Rufe beim Feuerwerk.<br>
- <b>🧨 Böller:</b> Extra laut. <b>💤 Blindgänger:</b> Verzögert.<br>
- <b>🤫 Leise:</b> Beruhigt Baby. <b>★ Gold:</b> Bonus und Leben.<br>
+ <b>🚀 Physik:</b> Gewicht, Treibstoff, Schub, Luftwiderstand und Wind. Viele Raketen fallen zurück.<br>
+ <b>🌧️ ${jp('雨')} Regen:</b> Weniger Schub, Frühzündungen.<br>
+ <b>🌫️ ${jp('霧')} Nebel:</b> Schlechte Sicht.<br>
+ <b>❄️ ${jp('雪')} Schnee:</b> Mehr Widerstand, schlechte Sicht.<br>
+ <b>💨 ${jp('風')} Wind:</b> Böen drücken Raketen weg.<br>
+ <b>🔥 Risiko:</b> Knapp über der Linie x2, PERFEKT x3.<br>
+ <b>${jp('割物')} / ${jp('冠')} / ${jp('千輪')}:</b> Japanische Feuerwerkstypen.<br>
  Japanische Wörter antippen = Übersetzung.
  </div>`;
 }
 function releaseHTML(){
  if(!showReleases)return '';
- return `<div class="howto"><b>1.16.1</b> Kunstwerk-Urkunde A4 mit Burg und Eichstätt-Fakt<br>
+ return `<div class="howto"><b>1.17.0</b> Wetter, Physik, zurückfallende Raketen, Urkunden-Fix<br>
+ <b>1.16.1</b> Kunstwerk-Urkunde A4<br>
  <b>1.16.0</b> ${jp('割物')}, ${jp('冠')}, ${jp('千輪')}, Übersetzungen<br>
- <b>1.15.0</b> ${jp('おみくじ')}, ${jp('段位')}, ${jp('太鼓')}, ${jp('桜吹雪')}<br>
- <b>1.14.0</b> 60+ Dieter-Sprüche ohne Wiederholung<br>
- <b>1.13.0</b> Gemeinsame Bestenliste über MQTT</div>`;
+ <b>1.15.0</b> ${jp('おみくじ')}, ${jp('段位')}, ${jp('太鼓')}<br>
+ <b>1.14.0</b> 60+ Dieter-Sprüche ohne Wiederholung</div>`;
 }
 
 let introTimer=null;
@@ -241,13 +230,37 @@ function installHTML(){
 
 const cv=$('c'),x=cv.getContext('2d',{alpha:false});
 let W,H,bg,rockets=[],score=0,combo=0,bestCombo=0,lives=3,baby=100,shake=0,flash=0,zoom=0;
-let playing=false,paused=false,pauseAt=0,gameVisible=false,endAt=0,spawnAt=0,wind=0;
+let playing=false,paused=false,pauseAt=0,gameVisible=false,endAt=0,spawnAt=0,wind=0,windTarget=0;
 let quality=.6,fpsAvg=60,lastFrame=performance.now(),fc=0,mood=0,lineY=0,lineVel=0;
 let waveAmp=0,wavePhase=0,waveUntil=0,dieterUntil=0,goldOffset=0,babyAwakeUntil=0;
 let lastBabyState='sleep',dieterTextUntil=0,dieterDuration=2600,slowUntil=0,focusUntil=0;
 let finaleAnnounced=false,hiddenAt=0,partyUntil=0,versionTaps=0,endAnim=null,session=0;
 let finalScore=null,finalCombo=0,chainActive=false,lastEndReason='',elapsedGame=0,bossSpawned=false;
 let soundOn=localStorage.getItem('nachtwache_sound')!=='aus';
+
+/* WETTER */
+const WEATHERS=[
+ {id:'clear',label:'🌙 Klar',jp:'夜空'},
+ {id:'wind',label:'💨 Starker Wind',jp:'風'},
+ {id:'rain',label:'🌧️ Regen',jp:'雨'},
+ {id:'fog',label:'🌫️ Nebel',jp:'霧'},
+ {id:'snow',label:'❄️ Schneetreiben',jp:'雪'}
+];
+let weather=WEATHERS[0],weatherUntil=0,weatherIndex=0;
+function setWeather(next){
+ weather=next;
+ weatherUntil=performance.now()+11000+Math.random()*5000;
+ if(weather.id==='wind')windTarget=(Math.random()<.5?-1:1)*(2.2+Math.random()*1.6);
+ else if(weather.id==='rain')windTarget=(Math.random()-.5)*1.4;
+ else if(weather.id==='snow')windTarget=(Math.random()-.5)*2.0;
+ else windTarget=(Math.random()-.5)*1.0;
+ if(playing&&gameVisible)showMsg(weather.label+' '+weather.jp,'#aee7ff');
+ hud();
+}
+function nextWeather(){
+ weatherIndex=(weatherIndex+1+Math.floor(Math.random()*2))%WEATHERS.length;
+ setWeather(WEATHERS[weatherIndex]);
+}
 
 const PHRASE_DATA=[
 ['ruhe','RUHE DA UNTEN!'],['dach','MEIN DACH!'],['polizei','ICH RUF DIE POLIZEI!'],['baby','DAS BABY!!'],
@@ -355,7 +368,7 @@ function dieterSchimpft(duration=2200,forcedText){
 function togglePause(){
  if(!playing)return;
  if(!paused){paused=true;pauseAt=performance.now();$('pauseBtn').textContent='▶';showMsg('PAUSE','#aee7ff')}
- else{let d=performance.now()-pauseAt;endAt+=d;spawnAt+=d;dieterTextUntil+=d;babyAwakeUntil+=d;slowUntil+=d;focusUntil+=d;waveUntil+=d;dieterUntil+=d;paused=false;$('pauseBtn').textContent='⏸'}
+ else{let d=performance.now()-pauseAt;endAt+=d;spawnAt+=d;dieterTextUntil+=d;babyAwakeUntil+=d;slowUntil+=d;focusUntil+=d;waveUntil+=d;dieterUntil+=d;weatherUntil+=d;paused=false;$('pauseBtn').textContent='⏸'}
 }
 let stats=null;
 function resetStats(){stats={exploded:0,deflected:0,gold:0,heuler:0,zeit:0,watch:0,super:0,boeller:0,blind:0,leise:0,warimono:0,kamuro:0,senrin:0,perfekt:0,crashes:0,babyMin:100}}
@@ -363,7 +376,7 @@ resetStats();
 document.addEventListener('visibilitychange',()=>{
  if(!playing||paused)return;
  if(document.hidden)hiddenAt=performance.now();
- else if(hiddenAt){let d=performance.now()-hiddenAt;endAt+=d;spawnAt+=d;dieterTextUntil+=d;babyAwakeUntil+=d;slowUntil+=d;hiddenAt=0}
+ else if(hiddenAt){let d=performance.now()-hiddenAt;endAt+=d;spawnAt+=d;dieterTextUntil+=d;babyAwakeUntil+=d;slowUntil+=d;weatherUntil+=d;hiddenAt=0}
 });
 function babyVolume(t){
  if(baby<35)return .55+Math.pow(Math.abs(Math.sin(t/430)),1.4)*.45;
@@ -404,10 +417,12 @@ function drawRedLine(t,vol){
 const FX=['#ff3355','#ffd60a','#38b000','#4cc9f0','#c77dff','#f1fa8c'];
 const PPM=14,GRAV=9.81,RHO=1.225;
 function dragK(m,r){return .5*RHO*Math.PI*r*r*.47/m}
-const MAXP=420,pool=[],smoke=[],crowd=[],sakura=[],rings=[];
+const MAXP=420,pool=[],smoke=[],crowd=[],sakura=[],rings=[],rainDrops=[],snowFlakes=[];
 for(let i=0;i<MAXP;i++)pool.push({alive:false,x:0,y:0,px:0,py:0,vx:0,vy:0,life:0,c:'#fff',r:2,k:0});
 for(let i=0;i<28;i++)smoke.push({alive:false,x:0,y:0,r:20,life:0,c:'#fff'});
 for(let i=0;i<24;i++)sakura.push({x:Math.random(),y:Math.random(),s:5+Math.random()*7,ph:Math.random()*6.28,sp:.25+Math.random()*.5});
+for(let i=0;i<90;i++)rainDrops.push({x:Math.random(),y:Math.random(),s:.7+Math.random()*.7});
+for(let i=0;i<90;i++)snowFlakes.push({x:Math.random(),y:Math.random(),s:1.5+Math.random()*3,ph:Math.random()*6.28});
 let pH=0,sH=0;
 function spawn(o){let p=pool[pH];pH=(pH+1)%MAXP;Object.assign(p,o,{alive:true,px:o.x,py:o.y})}
 function spawnSmoke(o){let s=smoke[sH];sH=(sH+1)%28;Object.assign(s,o,{alive:true})}
@@ -480,10 +495,6 @@ function sTaiko(p=1){
  o.type='sine';o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(48,t+.28);
  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.85*p,t+.012);g.gain.exponentialRampToValueAtTime(.001,t+.42);
  o.connect(g);out(g,.35);o.start(t);o.stop(t+.45);
- const n=AC.createBufferSource(),f=AC.createBiquadFilter(),ng=AC.createGain();
- n.buffer=noiseBuf(.08);f.type='bandpass';f.frequency.value=900;f.Q.value=1;
- ng.gain.setValueAtTime(.22*p,t);ng.gain.exponentialRampToValueAtTime(.001,t+.09);
- n.connect(f).connect(ng);out(ng,.2);n.start(t);
 }
 function sHeuler(){
  if(!AC)return;const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain(),f=AC.createBiquadFilter();
@@ -573,7 +584,7 @@ if(!deviceId){deviceId='d'+Math.random().toString(36).slice(2,10)+Date.now().toS
 let remoteBoards={},mqttClients=[];
 function cleanEntry(e){
  let name=String(e?.name||'').trim().slice(0,14),score=Math.floor(Number(e?.score)||0),combo=Math.floor(Number(e?.combo)||0);
- if(!name||score<=0||score>100000||combo<0||combo>200)return null;
+ if(!name||score<=0||score>200000||combo<0||combo>200)return null;
  return {name,score,combo,ts:Number(e?.ts)||0};
 }
 function mergedBoard(){
@@ -639,7 +650,7 @@ function showStart(){
  <div class="omikuji">⛩️ ${jp('おみくじ')} ${jp(jpWord)} • ${romaji}<br>
  <span style="font-size:13px">${text}</span><br>
  <span style="font-size:12px">Japanische Wörter antippen = Übersetzung</span></div>
- <div class="warn">👶 DAS BABY DARF NICHT AUFWACHEN!<br><span style="font-size:13px">Knapp über der roten Linie: PERFEKT x3 und ${jp('太鼓')}.</span></div>
+ <div class="warn">👶 DAS BABY DARF NICHT AUFWACHEN!<br><span style="font-size:13px">Wetter, Wind und zurückfallende Raketen machen es schwerer.</span></div>
  ${boardHTML()}
  <button onclick="startGame()" style="margin-top:8px">SCHICHT STARTEN</button>
  <div style="margin-top:10px"><button onclick="toggleHow()" style="background:linear-gradient(180deg,#33407c,#1c2450);font-size:16px;padding:13px 24px">❓ HowTo ${showHow?'▲':'▼'}</button></div>
@@ -675,8 +686,7 @@ function saveScore(){
 function makeCertificate(){
  let result=finalScore??score;
  let name=($('name')?.value||localStorage.getItem('zisch_name')||'Nachtwache').trim()||'Nachtwache';
- let rank=rankFor(result);
- let [omiWord,omiRomaji]=omikuji();
+ let rank=rankFor(result);let [omiWord,omiRomaji]=omikuji();
  const FACTS=[
   'Eichstätt gilt als kleinste Universitätsstadt Europas.',
   'In der Willibaldsburg liegt das Jura-Museum mit einem originalen Archaeopteryx.',
@@ -701,15 +711,12 @@ function makeCertificate(){
  for(let i=0;i<seedText.length;i++)seed=(seed*31+seedText.charCodeAt(i))>>>0;
  const fact=FACTS[seed%FACTS.length];
  const certNo='NW-'+String(seed%100000).padStart(5,'0');
-
  let c=document.createElement('canvas');c.width=1240;c.height=1754;
  let g=c.getContext('2d');const W=c.width,H=c.height;
-
  let sky=g.createLinearGradient(0,0,0,H);
  sky.addColorStop(0,'#050816');sky.addColorStop(.38,'#101a45');
  sky.addColorStop(.68,'#2a0a2e');sky.addColorStop(1,'#05070f');
  g.fillStyle=sky;g.fillRect(0,0,W,H);
-
  for(let i=0;i<420;i++){
   g.globalAlpha=.18+Math.random()*.82;
   g.fillStyle=Math.random()<.12?'#ffe66d':'#ffffff';
@@ -717,68 +724,49 @@ function makeCertificate(){
   g.fillRect(Math.random()*W,Math.random()*980,s,s);
  }
  g.globalAlpha=1;
-
  let moonGlow=g.createRadialGradient(1015,205,10,1015,205,190);
- moonGlow.addColorStop(0,'rgba(255,243,176,.75)');
- moonGlow.addColorStop(1,'rgba(255,243,176,0)');
+ moonGlow.addColorStop(0,'rgba(255,243,176,.75)');moonGlow.addColorStop(1,'rgba(255,243,176,0)');
  g.fillStyle=moonGlow;g.beginPath();g.arc(1015,205,190,0,7);g.fill();
  g.fillStyle='#f5eeda';g.beginPath();g.arc(1015,205,58,0,7);g.fill();
  g.fillStyle='#101a45';g.beginPath();g.arc(1042,188,52,0,7);g.fill();
-
  if(burgReady){
   let bw=W*1.18,bh=bw*(burgImg.height/burgImg.width);
   let bx=(W-bw)/2,by=H-bh+40;
   g.globalAlpha=.96;g.drawImage(burgImg,bx,by,bw,bh);g.globalAlpha=1;
   let shade=g.createLinearGradient(0,by,0,H);
-  shade.addColorStop(0,'rgba(5,8,22,.05)');
-  shade.addColorStop(.45,'rgba(5,8,22,.18)');
-  shade.addColorStop(1,'rgba(5,8,22,.72)');
+  shade.addColorStop(0,'rgba(5,8,22,.05)');shade.addColorStop(.45,'rgba(5,8,22,.18)');shade.addColorStop(1,'rgba(5,8,22,.72)');
   g.fillStyle=shade;g.fillRect(0,by,W,H-by);
  }
-
  const FW=['#ff3355','#ffd60a','#4cc9f0','#c77dff','#38b000','#ffb7d5','#ffffff'];
  function burst(cx,cy,r,color,rays=54){
   g.save();g.strokeStyle=color;g.lineCap='round';
   for(let i=0;i<rays;i++){
-   let a=i/rays*Math.PI*2+Math.random()*.08;
-   let len=r*(.55+Math.random()*.58);
-   g.globalAlpha=.45+Math.random()*.55;
-   g.lineWidth=3+Math.random()*3;
-   g.beginPath();
-   g.moveTo(cx+Math.cos(a)*r*.16,cy+Math.sin(a)*r*.16);
+   let a=i/rays*Math.PI*2+Math.random()*.08,len=r*(.55+Math.random()*.58);
+   g.globalAlpha=.45+Math.random()*.55;g.lineWidth=3+Math.random()*3;
+   g.beginPath();g.moveTo(cx+Math.cos(a)*r*.16,cy+Math.sin(a)*r*.16);
    g.quadraticCurveTo(cx+Math.cos(a)*len*.72,cy+Math.sin(a)*len*.72+10,cx+Math.cos(a)*len,cy+Math.sin(a)*len+24);
-   g.stroke();
-   g.fillStyle='#fff';g.beginPath();g.arc(cx+Math.cos(a)*len,cy+Math.sin(a)*len+24,3.2,0,7);g.fill();
+   g.stroke();g.fillStyle='#fff';g.beginPath();g.arc(cx+Math.cos(a)*len,cy+Math.sin(a)*len+24,3.2,0,7);g.fill();
   }
   g.globalAlpha=1;g.fillStyle='#fff';g.beginPath();g.arc(cx,cy,7,0,7);g.fill();g.restore();
  }
- burst(190,255,175,FW[0]);burst(1035,360,190,FW[1]);
- burst(905,650,125,FW[2]);burst(245,690,112,FW[3]);burst(620,190,96,FW[5],42);
-
+ burst(190,255,175,FW[0]);burst(1035,360,190,FW[1]);burst(905,650,125,FW[2]);burst(245,690,112,FW[3]);burst(620,190,96,FW[5],42);
  for(let i=0;i<120;i++){
   g.save();g.translate(Math.random()*W,Math.random()*1250);g.rotate(Math.random()*Math.PI);
-  g.globalAlpha=.35+Math.random()*.6;
-  g.fillStyle=Math.random()<.5?'#ffb7d5':'#ffd6e8';
+  g.globalAlpha=.35+Math.random()*.6;g.fillStyle=Math.random()<.5?'#ffb7d5':'#ffd6e8';
   g.beginPath();g.ellipse(0,0,11,6,0,0,7);g.fill();g.restore();
  }
  g.globalAlpha=1;
-
  function rr(x,y,w,h,r){
-  g.beginPath();g.moveTo(x+r,y);
-  g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);
+  g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);
   g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath();
  }
  g.save();g.shadowColor='rgba(0,0,0,.65)';g.shadowBlur=45;g.shadowOffsetY=18;
- let paper=g.createLinearGradient(0,300,0,1450);
- paper.addColorStop(0,'rgba(255,248,220,.94)');
- paper.addColorStop(.55,'rgba(255,238,196,.92)');
- paper.addColorStop(1,'rgba(255,224,178,.90)');
- g.fillStyle=paper;rr(105,300,W-210,1120,34);g.fill();g.restore();
-
+ let paper=g.createLinearGradient(0,270,0,1525);
+ paper.addColorStop(0,'rgba(255,248,220,.94)');paper.addColorStop(.55,'rgba(255,238,196,.92)');paper.addColorStop(1,'rgba(255,224,178,.90)');
+ g.fillStyle=paper;rr(135,270,W-270,1255,34);g.fill();g.restore();
  g.strokeStyle='#b8860b';g.lineWidth=8;rr(48,48,W-96,H-96,28);g.stroke();
  g.strokeStyle='#ffd60a';g.lineWidth=3;rr(72,72,W-144,H-144,22);g.stroke();
- g.strokeStyle='rgba(184,134,11,.65)';g.lineWidth=2;rr(126,321,W-252,1078,26);g.stroke();
-
+ g.strokeStyle='rgba(184,134,11,.65)';g.lineWidth=2;rr(156,291,W-312,1213,26);g.stroke();
  function corner(cx,cy,dx,dy){
   g.save();g.translate(cx,cy);g.scale(dx,dy);
   g.strokeStyle='#b8860b';g.lineWidth=6;g.lineCap='round';
@@ -787,52 +775,40 @@ function makeCertificate(){
   g.fillStyle='#dc2626';g.beginPath();g.arc(34,34,9,0,7);g.fill();g.restore();
  }
  corner(72,72,1,1);corner(W-72,72,-1,1);corner(72,H-72,1,-1);corner(W-72,H-72,-1,-1);
-
  g.textAlign='center';
  if(babyReady){
-  let glow=g.createRadialGradient(W/2,455,20,W/2,455,190);
+  let glow=g.createRadialGradient(W/2,425,20,W/2,425,190);
   glow.addColorStop(0,'rgba(255,214,10,.55)');glow.addColorStop(1,'rgba(255,214,10,0)');
-  g.fillStyle=glow;g.beginPath();g.arc(W/2,455,190,0,7);g.fill();
-  g.drawImage(babyCanvas,W/2-145,315,290,290);
+  g.fillStyle=glow;g.beginPath();g.arc(W/2,425,190,0,7);g.fill();
+  g.drawImage(babyCanvas,W/2-145,285,290,290);
  }
-
  g.fillStyle='#991b1b';g.font='900 38px Georgia, serif';
- g.fillText('✦  花火  SILVESTER-URKUNDE  ✦',W/2,650);
+ g.fillText('✦  花火  SILVESTER-URKUNDE  ✦',W/2,620);
  g.fillStyle='#111827';g.font='1000 96px Georgia, serif';
- g.fillText('NACHTWACHE',W/2,742);
+ g.fillText('NACHTWACHE',W/2,712);
  g.fillStyle='#7c2d12';g.font='italic 700 36px Georgia, serif';
- g.fillText('Eichstätt an der Altmühl • Frohes neues Jahr',W/2,792);
-
+ g.fillText('Eichstätt an der Altmühl • Frohes neues Jahr',W/2,762);
  g.strokeStyle='#b8860b';g.lineWidth=3;
- g.beginPath();g.moveTo(250,828);g.lineTo(545,828);g.stroke();
- g.beginPath();g.moveTo(695,828);g.lineTo(990,828);g.stroke();
- g.save();g.translate(W/2,828);g.rotate(Math.PI/4);
- g.fillStyle='#dc2626';g.fillRect(-13,-13,26,26);g.restore();
-
- g.fillStyle='#374151';g.font='600 34px Georgia, serif';
- g.fillText('Verliehen an',W/2,888);
-
+ g.beginPath();g.moveTo(250,798);g.lineTo(545,798);g.stroke();
+ g.beginPath();g.moveTo(695,798);g.lineTo(990,798);g.stroke();
+ g.save();g.translate(W/2,798);g.rotate(Math.PI/4);g.fillStyle='#dc2626';g.fillRect(-13,-13,26,26);g.restore();
+ g.fillStyle='#374151';g.font='600 34px Georgia, serif';g.fillText('Verliehen an',W/2,858);
  let nameGrad=g.createLinearGradient(240,0,1000,0);
  nameGrad.addColorStop(0,'#92400e');nameGrad.addColorStop(.5,'#b8860b');nameGrad.addColorStop(1,'#92400e');
- g.fillStyle=nameGrad;g.font='1000 76px Georgia, serif';
- g.fillText(name.slice(0,20),W/2,962);
-
- g.fillStyle='#991b1b';g.font='900 42px system-ui';
- g.fillText(rank,W/2,1022);
+ g.fillStyle=nameGrad;g.font='1000 76px Georgia, serif';g.fillText(name.slice(0,20),W/2,932);
+ g.fillStyle='#991b1b';g.font='900 42px system-ui';g.fillText(rank,W/2,992);
  g.fillStyle='#374151';g.font='700 30px system-ui';
- g.fillText('おみくじ '+omiWord+' • '+omiRomaji,W/2,1066);
+ g.fillText('おみくじ '+omiWord+' • '+omiRomaji,W/2,1052);
 
  g.save();g.shadowColor='rgba(184,134,11,.55)';g.shadowBlur=28;
- let medal=g.createRadialGradient(W/2-35,1125,10,W/2,1160,120);
+ let medal=g.createRadialGradient(W/2-35,1160,10,W/2,1192,110);
  medal.addColorStop(0,'#fff7cc');medal.addColorStop(.55,'#ffd60a');medal.addColorStop(1,'#b8860b');
- g.fillStyle=medal;g.beginPath();g.arc(W/2,1160,105,0,7);g.fill();g.restore();
- g.strokeStyle='#92400e';g.lineWidth=5;g.beginPath();g.arc(W/2,1160,105,0,7);g.stroke();
- g.strokeStyle='rgba(146,64,14,.55)';g.lineWidth=2;g.beginPath();g.arc(W/2,1160,88,0,7);g.stroke();
-
- g.fillStyle='#111827';g.font='1000 72px system-ui';
- g.fillText(result,W/2,1182);
- g.font='900 24px system-ui';g.fillStyle='#7c2d12';
- g.fillText('PUNKTE',W/2,1218);
+ g.fillStyle=medal;g.beginPath();g.arc(W/2,1192,92,0,7);g.fill();g.restore();
+ g.strokeStyle='#92400e';g.lineWidth=5;g.beginPath();g.arc(W/2,1192,92,0,7);g.stroke();
+ g.strokeStyle='rgba(146,64,14,.55)';g.lineWidth=2;g.beginPath();g.arc(W/2,1192,77,0,7);g.stroke();
+ g.fillStyle='#111827';g.font='1000 '+(result>9999?58:72)+'px system-ui';
+ g.fillText(result,W/2,1212);
+ g.font='900 22px system-ui';g.fillStyle='#7c2d12';g.fillText('PUNKTE',W/2,1246);
 
  const kpis=[
   ['Combo','x'+finalCombo],['Perfekt',stats.perfekt],
@@ -842,20 +818,20 @@ function makeCertificate(){
   ['Baby',stats.babyMin>65?'durchgeschlafen':stats.babyMin>35?'unruhig':'aufgewacht']
  ];
  kpis.forEach(([label,value],i)=>{
-  let bx=165+(i%2)*470,by=1300+Math.floor(i/2)*58;
-  g.fillStyle='rgba(255,255,255,.55)';rr(bx,by,440,46,14);g.fill();
+  let bx=180+(i%2)*455,by=1320+Math.floor(i/2)*54;
+  g.fillStyle='rgba(255,255,255,.55)';rr(bx,by,425,44,14);g.fill();
   g.strokeStyle='rgba(184,134,11,.45)';g.lineWidth=2;g.stroke();
   g.textAlign='left';g.fillStyle='#6b7280';g.font='700 25px system-ui';
-  g.fillText(label,bx+20,by+32);
+  g.fillText(label,bx+20,by+31);
   g.textAlign='right';g.fillStyle='#111827';g.font='900 28px system-ui';
-  g.fillText(String(value),bx+420,by+33);
+  g.fillText(String(value),bx+405,by+32);
  });
  g.textAlign='center';
 
- g.fillStyle='rgba(17,24,39,.78)';rr(150,1545,W-300,104,20);g.fill();
+ g.fillStyle='rgba(17,24,39,.82)';rr(150,1555,W-300,112,20);g.fill();
  g.strokeStyle='rgba(255,214,10,.65)';g.lineWidth=2;g.stroke();
  g.fillStyle='#ffd60a';g.font='900 25px system-ui';
- g.fillText('🏰 EICHSTÄTT-WISSEN',W/2,1582);
+ g.fillText('🏰 EICHSTÄTT-WISSEN',W/2,1590);
  g.fillStyle='#ffffff';g.font='600 27px Georgia, serif';
  const words=fact.split(' ');let line='',lines=[];
  words.forEach(word=>{
@@ -864,26 +840,25 @@ function makeCertificate(){
   else line=test;
  });
  if(line)lines.push(line);
- lines.slice(0,2).forEach((l,i)=>g.fillText(l,W/2,1618+i*32));
+ lines.slice(0,2).forEach((l,i)=>g.fillText(l,W/2,1624+i*30));
 
  g.fillStyle='rgba(255,255,255,.92)';g.font='800 27px system-ui';
- g.fillText('🎆 '+new Date().toLocaleDateString('de-DE')+' • Urkunde '+certNo+' • Version '+VERSION,W/2,1692);
+ g.fillText('🎆 '+new Date().toLocaleDateString('de-DE')+' • Urkunde '+certNo+' • Version '+VERSION,W/2,1698);
  g.fillStyle='#aee7ff';g.font='700 25px system-ui';
- g.fillText(GAME_URL.replace(/^https?:\/\//,''),W/2,1728);
+ g.fillText(GAME_URL.replace(/^https?:\/\//,''),W/2,1730);
 
- g.save();g.translate(1015,1325);g.rotate(.16);
+ g.save();g.translate(955,1192);g.rotate(.16);
  g.fillStyle='#c4002f';rr(-62,-62,124,124,18);g.fill();
  g.strokeStyle='rgba(255,255,255,.85)';g.lineWidth=4;rr(-48,-48,96,96,12);g.stroke();
  g.fillStyle='#fff';g.font='1000 58px system-ui';g.fillText('夜',0,8);
  g.font='900 25px system-ui';g.fillText('守',0,42);g.restore();
 
- g.save();g.translate(225,1325);g.rotate(-.14);
+ g.save();g.translate(285,1192);g.rotate(-.14);
  g.fillStyle='rgba(17,24,39,.88)';g.beginPath();g.arc(0,0,66,0,7);g.fill();
  g.strokeStyle='#ffd60a';g.lineWidth=4;g.beginPath();g.arc(0,0,66,0,7);g.stroke();
  g.fillStyle='#ffd60a';g.font='1000 25px system-ui';g.fillText('DIETER',0,-8);
  g.fillStyle='#fff';g.font='900 22px system-ui';
  g.fillText(stats.babyMin>35?'GENEHMT':'SAUER',0,28);g.restore();
-
  return c;
 }
 
@@ -934,7 +909,7 @@ function hud(){
  $('babyFill').style.width=Math.max(baby,0)+'%';
  $('babyLabel').textContent=baby>65?'BABY SCHLÄFT • SCHNARCHT':baby>35?'BABY WIRD UNRUHIG':'BABY WACH • SCHREIT';
  let s=Math.abs(wind);
- $('windLabel').textContent=(s<.25?'Wind: ruhig':wind>0?'Wind: → '+(s<.8?'leicht':'stark'):'Wind: ← '+(s<.8?'leicht':'stark'))+' • '+rankFor(score);
+ $('windLabel').textContent=weather.label+' • '+(s<.25?'Wind ruhig':wind>0?'Wind → '+(s<.8?'leicht':'stark'):'Wind ← '+(s<.8?'leicht':'stark'))+' • '+rankFor(score);
  $('comboLabel').textContent=combo>=3?'COMBO x'+combo+' • Punkte x'+comboMult()+(combo>=10?' • 🌸':''):'';
 }
 function setMood(d){mood=Math.max(-1,Math.min(1,mood+d))}
@@ -1038,6 +1013,52 @@ function drawRings(dt){
   x.beginPath();x.arc(r.x,r.y,r.r,0,7);x.stroke();x.restore();
  }
 }
+function drawWeather(t,dt){
+ if(weather.id==='rain'){
+  x.save();x.strokeStyle='rgba(174,231,255,.55)';x.lineWidth=1.6;x.lineCap='round';
+  rainDrops.forEach(d=>{
+   d.y+=dt*d.s*1.15;d.x+=wind*dt*.035;
+   if(d.y>1.05){d.y=-.05;d.x=Math.random()}
+   if(d.x>1.05)d.x=-.05;if(d.x<-.05)d.x=1.05;
+   let px=d.x*W,py=d.y*H;
+   x.beginPath();x.moveTo(px,py);x.lineTo(px-wind*7,py+18*d.s);x.stroke();
+  });
+  x.restore();
+ }
+ if(weather.id==='snow'){
+  x.save();x.fillStyle='rgba(255,255,255,.9)';
+  snowFlakes.forEach(f=>{
+   f.y+=dt*.11;f.x+=Math.sin(t/650+f.ph)*dt*.025+wind*dt*.025;
+   if(f.y>1.05){f.y=-.05;f.x=Math.random()}
+   if(f.x>1.05)f.x=-.05;if(f.x<-.05)f.x=1.05;
+   x.globalAlpha=.45+Math.sin(t/500+f.ph)*.25;
+   x.beginPath();x.arc(f.x*W,f.y*H,f.s,0,7);x.fill();
+  });
+  x.restore();x.globalAlpha=1;
+ }
+ if(weather.id==='fog'||weather.id==='snow'){
+  x.save();
+  let alpha=weather.id==='fog'?.34:.16;
+  for(let i=0;i<5;i++){
+   let y=H*(.18+i*.16)+Math.sin(t/1800+i)*16;
+   let g=x.createLinearGradient(0,y-70,0,y+70);
+   g.addColorStop(0,'rgba(220,232,255,0)');
+   g.addColorStop(.5,`rgba(220,232,255,${alpha})`);
+   g.addColorStop(1,'rgba(220,232,255,0)');
+   x.fillStyle=g;x.fillRect(0,y-70,W,140);
+  }
+  x.restore();
+ }
+ if(weather.id==='wind'){
+  x.save();x.strokeStyle='rgba(174,231,255,.35)';x.lineWidth=2;x.lineCap='round';
+  for(let i=0;i<12;i++){
+   let y=((i*97+t*.08)%H);
+   let x0=((i*173+t*(wind>0?.35:-.35))%(W+220))-110;
+   x.beginPath();x.moveTo(x0,y);x.quadraticCurveTo(x0+wind*28,y-8,x0+wind*58,y);x.stroke();
+  }
+  x.restore();
+ }
+}
 function drawRedAlert(t){
  if(t>babyAwakeUntil&&baby>=35)return;
  let strength=t<babyAwakeUntil?1:.55,pulse=(0.5+Math.sin(t/95)*0.5)*strength,blink=Math.sin(t/110)>0;
@@ -1077,17 +1098,19 @@ function spawnRocket(forcedType){
   else if(roll<.62&&elapsed>16)type='kamuro';
   else if(roll<.66&&elapsed>24)type='senrin';
  }
- let dryMass=type==='dieter'?.58:type==='super'?.42:type==='boeller'?.34:type==='watch'?.3:type==='heuler'?.07:.19+Math.random()*.17;
- let fuel=dryMass*(type==='heuler'?.9:.47);
- let radius=type==='dieter'||type==='super'||type==='boeller'?.045:type==='heuler'?.018:.028;
- let burnTime=type==='heuler'?1.15+Math.random()*.35:type==='watch'?.85:.5+Math.random()*.18;
- let speedBoost=1+elapsed/60*.45;
- let thrust=(dryMass+fuel)*(type==='heuler'?58:type==='zeit'||type==='watch'||type==='leise'?27:type==='boeller'?42:34+elapsed*.22)*speedBoost;
+ let dryMass=type==='dieter'?.62:type==='super'?.46:type==='boeller'?.38:type==='watch'?.34:type==='heuler'?.08:.22+Math.random()*.22;
+ let fuel=dryMass*(type==='heuler'?.85:.42);
+ let radius=type==='dieter'||type==='super'||type==='boeller'?.048:type==='heuler'?.019:.031;
+ let burnTime=type==='heuler'?1.0+Math.random()*.3:type==='watch'?.72:.42+Math.random()*.16;
+ let speedBoost=1+elapsed/60*.32;
+ let weak=Math.random()<.24?.68+Math.random()*.12:1;
+ let wet=weather.id==='rain'?.82:weather.id==='snow'?.9:1;
+ let thrust=(dryMass+fuel)*(type==='heuler'?52:type==='zeit'||type==='watch'||type==='leise'?24:type==='boeller'?38:29+elapsed*.18)*speedBoost*weak*wet;
  rockets.push({
   x:(30+Math.random()*(W-60))/PPM,y:(H-(H<520?58:84))/PPM,
-  vx:(Math.random()-.5)*(type==='heuler'?6:3.2),vy:-(2.5+Math.random()*2)*speedBoost,
-  angle:(Math.random()-.5)*.16,angVel:0,spin:0,
-  dryMass,fuel,radius,cd:type==='heuler'?.28:.42,burnTime,thrust,burn:0,
+  vx:(Math.random()-.5)*(type==='heuler'?5.2:2.8),vy:-(1.8+Math.random()*1.6)*speedBoost,
+  angle:(Math.random()-.5)*.20,angVel:0,spin:0,
+  dryMass,fuel,radius,cd:type==='heuler'?.30:.48,burnTime,thrust,burn:0,weak,
   type,hp:type==='dieter'?3:type==='watch'?2:1,deflectCd:0,seed:Math.random()*100,fuse:0,
   c:type==='gold'||type==='kamuro'?'#ffd60a':type==='zeit'?'#22d3ee':type==='heuler'?'#f1fa8c':type==='watch'?'#67e8f9':type==='super'?'#ff8fa3':type==='boeller'?'#ff6b00':type==='blind'?'#9ca3af':type==='leise'?'#b8f1cc':type==='senrin'?'#ffb7d5':type==='warimono'?'#ffffff':FX[Math.floor(Math.random()*6)],
   r:type==='super'?18:type==='dieter'||type==='boeller'?17:type==='senrin'?16:type==='kamuro'||type==='warimono'?15:type==='watch'?13:type==='heuler'?8:12,
@@ -1105,11 +1128,24 @@ function spawnRocket(forcedType){
  else sLaunch();
 }
 function accel(r,vx,vy,angle,burn){
- let mass=r.dryMass+Math.max(r.fuel*(1-burn/r.burnTime),0);
- let rvx=vx-wind*2.6,rvy=vy,v=Math.hypot(rvx,rvy);
- let drag=.5*RHO*v*r.cd*Math.PI*r.radius*r.radius/mass;
- let ax=-drag*rvx,ay=GRAV-drag*rvy;
- if(burn<r.burnTime){let aT=r.thrust/mass;ax+=Math.sin(angle)*aT;ay-=Math.cos(angle)*aT}
+ /* Masse nimmt ab, weil Treibstoff verbrennt */
+ let fuelLeft=Math.max(r.fuel*(1-burn/r.burnTime),0);
+ let mass=r.dryMass+fuelLeft;
+ /* Wind als echte Luftgeschwindigkeit */
+ let windMs=wind*3.2;
+ let rvx=vx-windMs,rvy=vy;
+ let v=Math.hypot(rvx,rvy);
+ /* Luftwiderstand: 0.5 * rho * v^2 * cd * A / m */
+ let area=Math.PI*r.radius*r.radius;
+ let weatherDrag=weather.id==='snow'?1.45:weather.id==='rain'?1.22:weather.id==='fog'?1.08:1;
+ let drag=.5*RHO*v*r.cd*area/mass*weatherDrag;
+ let ax=-drag*rvx;
+ let ay=GRAV-drag*rvy;
+ if(burn<r.burnTime){
+  let aT=r.thrust/mass;
+  ax+=Math.sin(angle)*aT;
+  ay-=Math.cos(angle)*aT;
+ }
  return{ax,ay};
 }
 function stepRocket(r,dt){
@@ -1117,23 +1153,27 @@ function stepRocket(r,dt){
  if(r.fuse>0)r.fuse-=dt;
  if(r.type==='heuler'&&r.burn<r.burnTime){r.angle+=Math.sin(r.age*22+r.seed)*2.6*dt;r.spin+=dt*28}
  if(r.type==='watch')r.angle+=Math.sin(r.age*3+r.seed)*.35*dt;
- let steps=Math.max(1,Math.round(dt*180)),h=dt/steps;
+ if(weather.id==='wind')r.angVel+=(Math.sin(r.age*7+r.seed)*.55)*dt;
+ let steps=Math.max(1,Math.round(dt*240)),h=dt/steps;
  for(let i=0;i<steps;i++){
   let k1=accel(r,r.vx,r.vy,r.angle,r.burn);
   let k2=accel(r,r.vx+k1.ax*h/2,r.vy+k1.ay*h/2,r.angle,r.burn+h/2);
-  let k4=accel(r,r.vx+k2.ax*h,r.vy+k2.ay*h,r.angle,r.burn+h);
-  r.vx+=h/6*(k1.ax+4*k2.ax+k4.ax);r.vy+=h/6*(k1.ay+4*k2.ay+k4.ay);
+  let k3=accel(r,r.vx+k2.ax*h/2,r.vy+k2.ay*h/2,r.angle,r.burn+h/2);
+  let k4=accel(r,r.vx+k3.ax*h,r.vy+k3.ay*h,r.angle,r.burn+h);
+  r.vx+=h/6*(k1.ax+2*k2.ax+2*k3.ax+k4.ax);
+  r.vy+=h/6*(k1.ay+2*k2.ay+2*k3.ay+k4.ay);
   r.x+=r.vx*h;r.y+=r.vy*h;r.burn+=h;
   let diff=Math.atan2(r.vx,-r.vy)-r.angle;
   while(diff>Math.PI)diff-=2*Math.PI;while(diff<-Math.PI)diff+=2*Math.PI;
-  r.angVel+=(diff*(r.type==='heuler'?5:26)-r.angVel*4.5)*h;r.angle+=r.angVel*h;
+  r.angVel+=(diff*(r.type==='heuler'?5:22)-r.angVel*4.2)*h;
+  r.angle+=r.angVel*h;
  }
  r.age+=dt;
 }
 function drawTrajectory(r){
  let sim={...r};x.fillStyle='#fff';
  for(let i=0;i<10;i++){stepRocket(sim,.06);
-  if(i%2===0){x.globalAlpha=.45-i*.04;x.beginPath();x.arc(sim.x*PPM,sim.y*PPM,2.1,0,7);x.fill()}}
+  if(i%2===0){x.globalAlpha=(weather.id==='fog'?.16:.45)-i*.03;x.beginPath();x.arc(sim.x*PPM,sim.y*PPM,2.1,0,7);x.fill()}}
  x.globalAlpha=1;
 }
 function drawRocket(r,t){
@@ -1142,7 +1182,10 @@ function drawRocket(r,t){
   x.save();x.globalAlpha=.18+Math.sin(t/160)*.07;x.fillStyle='#67e8f9';
   x.beginPath();x.moveTo(px,py);x.lineTo(px-42,py+120);x.lineTo(px+42,py+120);x.closePath();x.fill();x.restore();
  }
- x.save();x.translate(px,py);x.rotate(r.angle+(r.type==='heuler'?r.spin*.16:0));
+ x.save();
+ if(weather.id==='fog')x.globalAlpha=.62;
+ if(weather.id==='snow')x.globalAlpha=.82;
+ x.translate(px,py);x.rotate(r.angle+(r.type==='heuler'?r.spin*.16:0));
  let pulse=r.fuse>0?(Math.sin(t/45)>0?1.18:.92):1+Math.sin(t/150)*.05;
  x.scale(pulse,pulse);let R=r.r;
  if(['gold','zeit','super','watch','leise','kamuro','senrin','warimono'].includes(r.type)){
@@ -1257,7 +1300,6 @@ function explode(r,byPlayer){
   spawn({x:px,y:py,vx:Math.cos(a)*speed*PPM,vy:Math.sin(a)*speed*PPM,k:dragK(mass,radius)*PPM,life:80+Math.random()*55,c:cols[i%3],r:1.5+mass*520});
  }
  for(let i=0;i<5;i++)spawnSmoke({x:px+(Math.random()-.5)*56,y:py+(Math.random()-.5)*30,r:20+Math.random()*22,life:68,c:r.c});
-
  if(r.type==='warimono'){
   for(let i=0;i<90;i++){
    let a=i/90*Math.PI*2,speed=9.5*PPM;
@@ -1293,11 +1335,13 @@ function startGame(){
  usedDieter.clear();dieterBag=[];refillDieterBag();
  mood=0;lineY=H*.68;lineVel=0;waveUntil=0;dieterUntil=0;goldOffset=0;
  babyAwakeUntil=0;lastBabyState='sleep';slowUntil=0;focusUntil=0;dieterTextUntil=0;
+ weatherIndex=Math.floor(Math.random()*WEATHERS.length);
+ weather=WEATHERS[weatherIndex];weatherUntil=performance.now()+9000;
+ wind=0;windTarget=(Math.random()-.5)*1.2;
  pool.forEach(p=>p.alive=false);smoke.forEach(s=>s.alive=false);rings.length=0;
  hideDieterBubble();playing=true;
  endAt=performance.now()+2200+450+3200+2500+60000;
  spawnAt=performance.now()+2200+450+3200+2650;
- wind=(Math.random()-.5)*1.2;
  $('overlay').style.display='none';$('hud').style.display='none';$('controls').style.display='none';$('version').style.display='none';
  showBurgIntro(()=>{
   if(!playing||session!==my)return;
@@ -1306,8 +1350,8 @@ function startGame(){
    if(!playing||session!==my)return;
    let now=performance.now();
    dieterSchimpft(2500,'WECK JA DAS BABY NICHT!');
-   endAt=now+2500+60000;spawnAt=now+2650;
-   setTimeout(()=>{if(playing&&session===my)showMsg('SCHÜTZE EICHSTÄTT • '+omikuji()[0],'#ffd60a')},2550);
+   endAt=now+2500+60000;spawnAt=now+2650;weatherUntil=now+9000;
+   setTimeout(()=>{if(playing&&session===my)showMsg(weather.label+' • '+omikuji()[0],'#ffd60a')},2550);
   });
  });
 }
@@ -1370,6 +1414,9 @@ function loop(t){
  if(playing&&!paused){
   let remain=Math.min(60,Math.max(0,(endAt-performance.now())/1000));
   elapsedGame=Math.max(0,60-remain);
+  if(performance.now()>weatherUntil&&performance.now()>spawnAt)nextWeather();
+  let gust=weather.id==='wind'?Math.sin(t/420)*1.15:Math.sin(t/900)*.25;
+  wind+=((windTarget+gust)-wind)*Math.min(1,dt*1.8);
   mood*=Math.pow(.55,dt);
   let rise=elapsedGame/60*H*.075;
   let target=H*.68-rise-mood*H*.085-(t<dieterUntil?H*.055:0);
@@ -1393,10 +1440,6 @@ function loop(t){
    spawnRocket();
    if(elapsedGame>34&&Math.random()<.4)spawnRocket();
    spawnAt=performance.now()+interval*(.72+Math.random()*.55);
-   if(Math.random()<.14){
-    let amp=1.2+elapsedGame/60*1.8;
-    wind=(Math.random()-.5)*amp;hud();
-   }
   }
   baby=Math.min(100,baby+dt*1.15);
   if(fc%20===0)hud();
@@ -1407,8 +1450,7 @@ function loop(t){
  if(shake>1){x.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);shake*=.88}
  if(bg)x.drawImage(bg,0,0);
  x.globalCompositeOperation='screen';
- for(let s of smoke){if(!s.alive)continue;s.y-=.3;s.x+=wind*.7;s.r+=.45;
-  if(--s.life<=0){s.alive=false;continue}
+ for(let s of smoke){if(!s.alive)continue;s.y-=.3;s.x+=wind*.7;s.r+=.45  if(--s.life<=0){s.alive=false;continue}
   x.globalAlpha=s.life/430;x.fillStyle=s.c;x.beginPath();x.arc(s.x,s.y,s.r,0,7);x.fill()}
  x.globalAlpha=1;x.globalCompositeOperation='source-over';
  let vol=babyVolume(t);computeLinePoints(t,vol);
@@ -1480,12 +1522,25 @@ function loop(t){
   }
   if(fc%2===0)drawTrajectory(r);
   drawRocket(r,t);
+
+  /* Regen: nasse Raketen zünden manchmal früh */
+  if(weather.id==='rain'&&r.age>.55&&r.type!=='leise'&&Math.random()<dt*.16){
+   showMsg('🌧️ FRÜHZÜNDUNG!','#aee7ff');
+   explode(r,false);
+   return false;
+  }
+  /* Schnee: schwere, nasse Raketen fallen eher zurück */
+  if(weather.id==='snow'&&r.burn>=r.burnTime&&r.vy>2.5&&py>lineY&&Math.random()<dt*.10){
+   showMsg('❄️ FÄLLT ZURÜCK!','#ffffff');
+  }
+
   if(hadFuse&&r.fuse<=0){explode(r,true);return false}
   if(py>H-(H<520?54:78)&&r.vy>3){explode(r,false);return false}
   if(py<-50||px<-60||px>W+60){combo=0;setMood(-.06);return false}
   return true;
  });
  else rockets.forEach(r=>drawRocket(r,t));
+
  x.globalCompositeOperation='lighter';x.lineCap='round';let lastC='';
  for(let p of pool){
   if(!p.alive)continue;
@@ -1502,6 +1557,9 @@ function loop(t){
   x.lineWidth=p.r;x.beginPath();x.moveTo(p.px-p.vx*.022,p.py-p.vy*.022);x.lineTo(p.x,p.y);x.stroke();
  }
  x.globalAlpha=1;x.globalCompositeOperation='source-over';
+
+ drawWeather(t,rawDt);
+
  if(flash>0){x.fillStyle=`rgba(255,240,200,${flash})`;x.fillRect(0,0,W,H);flash*=.8}
  if(t<focusUntil){
   x.strokeStyle='rgba(255,183,213,.8)';x.lineWidth=5;x.strokeRect(3,3,W-6,H-6);
@@ -1538,10 +1596,15 @@ function applyUpdate(){
  let start=performance.now(),lastSecond=6;
  function frame(now){
   let p=Math.min((now-start)/5000,1);
-  circle.style.strokeDashoffset=String(-527.8*p);
-  let angle=-Math.PI/2-p*Math.PI*2;
+
+  /* Gelber Balken wächst im Uhrzeigersinn */
+  circle.style.strokeDashoffset=String(527.8*(1-p));
+
+  /* Zündfunke läuft in dieselbe Richtung, an der Spitze des Balkens */
+  let angle=-Math.PI/2+p*Math.PI*2;
   spark.style.left=(110+Math.cos(angle)*84)+'px';
   spark.style.top=(110+Math.sin(angle)*84)+'px';
+
   let second=Math.max(1,Math.ceil(5-p*5));
   if(second!==lastSecond){lastSecond=second;count.textContent=second;sHit(5-second);sTaiko(.4)}
   if(p<1){requestAnimationFrame(frame);return}
