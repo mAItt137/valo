@@ -2,6 +2,14 @@
 <html lang="de"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>NACHTWACHE - Eichstätt</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#03040c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Nachtwache">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" type="image/png" href="icon-192.png">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
 body{margin:0;font-family:system-ui;background:#03040c;color:#fff;overflow:hidden}
@@ -39,8 +47,9 @@ td:last-child{text-align:right;font-weight:900}tr.me{color:#ffd60a}
 </div>
 
 <script>
-const VERSION='1.6.0';
+const VERSION='1.7.0';
 const RELEASES=[
+ ['1.7.0','PWA: Als App installieren, offline spielbar, App-Icon, Urkunde als PNG per WhatsApp teilen'],
  ['1.6.0','Rote Linie ist Baby-Lautstärke: Schnarchen zappelt, Schreien schlägt aus, Dieter.jpg mit großem D'],
  ['1.5.1','Dateiname Dieter.jpg mit großem D korrigiert'],
  ['1.5.0','Heuler, Zeit-Raketen mit Zeitlupe, Raketen wegstoßen, neue Raketen-Animation'],
@@ -60,6 +69,42 @@ function releaseHTML(){
 let showReleases=false;
 function toggleReleases(){showReleases=!showReleases;showStart()}
 
+/* PWA INSTALLIEREN */
+let deferredInstall=null,installMsg='';
+window.addEventListener('beforeinstallprompt',e=>{
+ e.preventDefault();deferredInstall=e;installMsg='';
+ if(!playing)showStart();
+});
+window.addEventListener('appinstalled',()=>{
+ deferredInstall=null;
+ installMsg='App installiert. Viel Spaß auf der Nachtwache.';
+ if(!playing)showStart();
+});
+function isInstalled(){
+ return window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;
+}
+function isIOS(){return /iphone|ipad|ipod/i.test(navigator.userAgent)}
+async function installApp(){
+ if(isInstalled()){installMsg='Die App ist schon installiert.';showStart();return}
+ if(deferredInstall){
+  deferredInstall.prompt();
+  let choice=await deferredInstall.userChoice;
+  installMsg=choice.outcome==='accepted'?'Installation läuft...':'Installation abgebrochen. Geht später immer noch.';
+  deferredInstall=null;showStart();return;
+ }
+ installMsg=isIOS()
+  ?'Auf iPhone/iPad: Teilen-Symbol tippen, dann „Zum Home-Bildschirm“.'
+  :'Im Browser-Menü „App installieren“ oder „Zum Startbildschirm hinzufügen“ wählen.';
+ showStart();
+}
+function installHTML(){
+ if(isInstalled())return `<div style="margin-top:12px;color:#2a9d8f;font-weight:900;font-size:14px">✓ Als App installiert</div>`;
+ return `<div style="margin-top:12px">
+  <button onclick="installApp()" style="background:linear-gradient(180deg,#22d3ee,#0369a1);box-shadow:0 8px 26px rgba(34,211,238,.4);font-size:17px;padding:14px 26px">📲 Als App installieren</button>
+  ${installMsg?`<p class="small" style="margin-top:9px">${installMsg}</p>`:''}
+ </div>`;
+}
+
 const cv=document.getElementById('c'),x=cv.getContext('2d',{alpha:false});
 let W,H,bg,rockets=[],score=0,combo=0,bestCombo=0,lives=3,baby=100,shake=0,flash=0,zoom=0;
 let playing=false,endAt=0,spawnAt=0,wind=0,quality=.65,fpsAvg=60,lastFrame=performance.now(),fc=0;
@@ -67,60 +112,50 @@ let mood=0,lineY=0,lineVel=0,waveAmp=0,wavePhase=0,waveUntil=0,dieterUntil=0,gol
 let babyAwakeUntil=0,lastBabyState='sleep',dieterText='',dieterTextUntil=0,slowUntil=0;
 const DIETER_SPRUECHE=['RUHE DA UNTEN!','MEIN DACH!','ICH RUF DIE POLIZEI!','DAS BABY!!','WER WAR DAS?!','SILVESTER IST VORBEI!'];
 
-/* BABY-LAUTSTÄRKE: 0 = still, 1 = Schreien */
+/* KPIs FÜR DIE URKUNDE */
+let stats=null;
+function resetStats(){
+ stats={exploded:0,deflected:0,gold:0,heuler:0,zeit:0,dieter:0,crashes:0,babyMin:100};
+}
+resetStats();
+
+/* BABY-LAUTSTÄRKE */
 function babyVolume(t){
  if(baby<35){
-  /* Wach: Schreien in Stößen */
   let cry=Math.pow(Math.abs(Math.sin(t/430)),1.4);
   return .55+cry*.45;
  }
  if(baby<65){
-  /* Unruhig: Wimmern, unregelmäßig */
   let whimper=Math.pow(Math.abs(Math.sin(t/620+Math.sin(t/1700)*2)),2);
   return .18+whimper*.42;
  }
- /* Schlafend: Schnarch-Zyklus ca. 3,6 Sekunden.
-    Einatmen/Schnarchen laut und rau, Ausatmen fast still. */
- let phase=(t%3600)/3600;
- let snore=0;
+ let phase=(t%3600)/3600,snore=0;
  if(phase<.34){
-  /* Schnarchen steigt an, bricht ab */
-  snore=Math.sin(phase/.34*Math.PI);
-  snore=Math.pow(snore,1.6);
+  snore=Math.pow(Math.sin(phase/.34*Math.PI),1.6);
  }else if(phase<.48){
   snore=.12*(1-(phase-.34)/.14);
  }
  return .025+snore*.38;
 }
-/* Rauschen statt Sinus: Wert-Rauschen mit weicher Interpolation */
-function hash1(n){
- let s=Math.sin(n*127.1)*43758.5453;
- return s-Math.floor(s);
-}
+function hash1(n){let s=Math.sin(n*127.1)*43758.5453;return s-Math.floor(s)}
 function noise1(v){
- let i=Math.floor(v),f=v-i;
- let u=f*f*(3-2*f);
+ let i=Math.floor(v),f=v-i,u=f*f*(3-2*f);
  return hash1(i)*(1-u)+hash1(i+1)*u;
 }
 function babyNoise(px,t){
- /* Mehrere Oktaven: grobe Zacken + feines Zappeln.
-    Läuft vom Baby in der Mitte nach außen weg. */
  let dist=Math.abs(px-W/2);
  let travel=t*.055-dist*.16;
- let n=
-  (noise1(px*.018+travel*.012)-.5)*1.15+
-  (noise1(px*.055-travel*.03)-.5)*.95+
-  (noise1(px*.16+travel*.09)-.5)*.62+
-  (noise1(px*.42-travel*.22)-.5)*.34;
- /* In der Mitte am lautesten, am Rand leiser */
+ let n=(noise1(px*.018+travel*.012)-.5)*1.15
+      +(noise1(px*.055-travel*.03)-.5)*.95
+      +(noise1(px*.16+travel*.09)-.5)*.62
+      +(noise1(px*.42-travel*.22)-.5)*.34;
  let falloff=1-Math.min(dist/(W*.62),1)*.55;
  return n*falloff;
 }
 function lineAt(px,t){
  let vol=babyVolume(t);
  let ola=t<waveUntil?Math.sin(px/W*Math.PI*2.2-wavePhase)*waveAmp*.45:0;
- let amp=2+vol*46;
- return lineY+ola+babyNoise(px,t)*amp;
+ return lineY+ola+babyNoise(px,t)*(2+vol*46);
 }
 function goldAt(px,t){return lineAt(px,t)-54-goldOffset}
 
@@ -285,11 +320,16 @@ function sHit(n){if(!AC)return;const notes=[523,587,659,784,880,1046,1174],t=AC.
  g.gain.setValueAtTime(.11,t);g.gain.exponentialRampToValueAtTime(.001,t+.3);
  o.connect(g);out(g,.3);o.start(t);o.stop(t+.32)}
 
-/* LEADERBOARD */
+/* LOKALE BESTENLISTE */
 function getBoard(){try{return JSON.parse(localStorage.getItem('nachtwache_board')||'[]')}catch(e){return[]}}
 function boardHTML(me=-1){
  let b=getBoard();if(!b.length)return '<p class="small">Noch keine Nachtwache eingetragen.</p>';
  return '<table>'+b.map((e,i)=>`<tr class="${e.score===me?'me':''}"><td>${i+1}. ${e.name}</td><td>x${e.combo}</td><td>${e.score}</td></tr>`).join('')+'</table>';
+}
+function certificateButton(){
+ return `<div style="margin-top:12px">
+  <button onclick="shareCertificate()" style="background:linear-gradient(180deg,#25d366,#128c4a);box-shadow:0 8px 26px rgba(37,211,102,.4);font-size:18px;padding:15px 28px">📲 Urkunde per WhatsApp</button>
+ </div>`;
 }
 function showStart(){
  document.getElementById('box').innerHTML=
@@ -302,6 +342,7 @@ function showStart(){
   <p class="small">Weck das Baby nicht. Dieter schaut zu.</p>
   ${boardHTML()}
   <button onclick="startGame()">SCHICHT STARTEN</button>
+  ${installHTML()}
   <div style="margin-top:14px">
    <button onclick="toggleReleases()" style="background:none;box-shadow:none;color:#9fb0e8;font-size:14px;padding:8px">Version ${VERSION} ${showReleases?'▲':'▼'}</button>
    ${showReleases?releaseHTML():''}
@@ -313,7 +354,9 @@ function showEnd(reason){
  `<div class="logo" style="font-size:44px">${score}</div>
   <p class="small">${reason}<br>Beste Combo: x${bestCombo}</p>
   <input id="name" maxlength="14" placeholder="Dein Name" value="${localStorage.getItem('zisch_name')||''}">
-  <button onclick="saveScore()">EINTRAGEN</button>${boardHTML()}`;
+  <button onclick="saveScore()">EINTRAGEN</button>
+  ${certificateButton()}
+  ${boardHTML()}`;
  document.getElementById('overlay').style.display='flex';
 }
 function saveScore(){
@@ -323,8 +366,88 @@ function saveScore(){
  b.sort((a,b)=>b.score-a.score);b=b.slice(0,5);
  localStorage.setItem('nachtwache_board',JSON.stringify(b));
  document.getElementById('box').innerHTML=
- `<div class="logo" style="font-size:44px">${score}</div>${boardHTML(score)}<button onclick="startGame()">NOCHMAL</button>`;
+ `<div class="logo" style="font-size:44px">${score}</div>${boardHTML(score)}
+  <button onclick="startGame()">NOCHMAL</button>
+  ${certificateButton()}`;
 }
+
+/* URKUNDE ALS PNG */
+function makeCertificate(){
+ let name=(document.getElementById('name')?.value||localStorage.getItem('zisch_name')||'Nachtwache').trim()||'Nachtwache';
+ let c=document.createElement('canvas');c.width=1080;c.height=1350;
+ let g=c.getContext('2d');
+ let bgGrad=g.createLinearGradient(0,0,0,1350);
+ bgGrad.addColorStop(0,'#101a45');bgGrad.addColorStop(.55,'#05070f');bgGrad.addColorStop(1,'#1a0f2e');
+ g.fillStyle=bgGrad;g.fillRect(0,0,1080,1350);
+ g.fillStyle='#fff';
+ for(let i=0;i<180;i++){g.globalAlpha=.25+Math.random()*.7;g.fillRect(Math.random()*1080,Math.random()*700,3,3)}
+ g.globalAlpha=1;
+ if(burgReady){
+  g.globalAlpha=.55;g.drawImage(burgImg,0,900,1080,450);g.globalAlpha=1;
+  let fade=g.createLinearGradient(0,900,0,1350);
+  fade.addColorStop(0,'rgba(5,7,15,.25)');fade.addColorStop(1,'rgba(5,7,15,.88)');
+  g.fillStyle=fade;g.fillRect(0,900,1080,450);
+ }
+ g.strokeStyle='#ffd60a';g.lineWidth=10;g.strokeRect(36,36,1008,1278);
+ g.strokeStyle='rgba(255,214,10,.45)';g.lineWidth=3;g.strokeRect(58,58,964,1234);
+ if(babyReady)g.drawImage(babyCanvas,390,105,300,300);
+ g.textAlign='center';
+ g.fillStyle='#ffd60a';g.font='900 44px system-ui';g.fillText('URKUNDE',540,478);
+ g.fillStyle='#fff';g.font='1000 78px system-ui';g.fillText('NACHTWACHE',540,558);
+ g.fillStyle='#aee7ff';g.font='800 34px system-ui';g.fillText('Eichstätt • Silvesternacht',540,608);
+ g.fillStyle='#dbe4ff';g.font='600 34px system-ui';g.fillText('Verliehen an',540,682);
+ g.fillStyle='#ffd60a';g.font='1000 64px system-ui';g.fillText(name.slice(0,18),540,752);
+ g.fillStyle='#fff';g.font='1000 118px system-ui';g.fillText(score,540,885);
+ g.fillStyle='#9fb0e8';g.font='800 30px system-ui';g.fillText('PUNKTE',540,928);
+ let babyText=stats.babyMin>65?'durchgeschlafen':stats.babyMin>35?'unruhig geworden':'aufgewacht';
+ let kpis=[
+  ['Beste Combo','x'+bestCombo],
+  ['Raketen gesprengt',stats.exploded],
+  ['Abgelenkt',stats.deflected],
+  ['Goldband-Treffer',stats.gold],
+  ['Heuler',stats.heuler],
+  ['Zeit-Raketen',stats.zeit],
+  ['Dieter-Raketen',stats.dieter],
+  ['Einschläge',stats.crashes],
+  ['Leben übrig','♥'.repeat(Math.max(lives,0))||'0'],
+  ['Baby',babyText],
+ ];
+ kpis.forEach(([label,value],i)=>{
+  let col=i%2,row=Math.floor(i/2);
+  let bx=110+col*450,by=972+row*54;
+  g.fillStyle='rgba(18,24,56,.82)';
+  g.beginPath();g.roundRect(bx,by,410,44,14);g.fill();
+  g.textAlign='left';g.fillStyle='#9fb0e8';g.font='700 24px system-ui';
+  g.fillText(label,bx+18,by+30);
+  g.textAlign='right';g.fillStyle='#fff';g.font='900 27px system-ui';
+  g.fillText(String(value),bx+392,by+31);
+ });
+ g.textAlign='center';g.fillStyle='#dbe4ff';g.font='700 27px system-ui';
+ g.fillText(new Date().toLocaleDateString('de-DE')+' • Version '+VERSION,540,1272);
+ g.save();g.translate(920,300);g.rotate(.22);
+ g.fillStyle='#c4002f';g.beginPath();g.arc(0,0,76,0,7);g.fill();
+ g.strokeStyle='#ffd60a';g.lineWidth=5;g.beginPath();g.arc(0,0,64,0,7);g.stroke();
+ g.fillStyle='#fff';g.font='1000 25px system-ui';
+ g.fillText('BABY',0,-8);g.fillText(stats.babyMin>35?'OK':'WACH',0,24);
+ g.restore();
+ return c;
+}
+async function shareCertificate(){
+ let canvas=makeCertificate();
+ let blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+ let file=new File([blob],'nachtwache-urkunde.png',{type:'image/png'});
+ let text=`🏆 Nachtwache Eichstätt: ${score} Punkte, beste Combo x${bestCombo}. Baby ${stats.babyMin>35?'hat geschlafen':'ist aufgewacht'}!`;
+ if(navigator.canShare&&navigator.canShare({files:[file]})){
+  try{await navigator.share({files:[file],title:'Nachtwache Urkunde',text});return}
+  catch(e){if(e.name==='AbortError')return}
+ }
+ let url=URL.createObjectURL(blob);
+ let a=document.createElement('a');
+ a.href=url;a.download='nachtwache-urkunde.png';a.click();
+ setTimeout(()=>URL.revokeObjectURL(url),4000);
+ window.open('https://wa.me/?text='+encodeURIComponent(text+' Die Urkunde habe ich als PNG heruntergeladen.'),'_blank');
+}
+
 showStart();
 document.getElementById('version').textContent='v'+VERSION;
 
@@ -347,6 +470,7 @@ function checkBabyAwake(){
 }
 function hud(){
  checkBabyAwake();
+ if(stats)stats.babyMin=Math.min(stats.babyMin,Math.max(baby,0));
  document.getElementById('score').textContent=score;
  document.getElementById('lives').textContent='♥'.repeat(Math.max(lives,0))+'♡'.repeat(Math.max(3-lives,0));
  document.getElementById('babyFill').style.width=Math.max(baby,0)+'%';
@@ -401,30 +525,21 @@ function drawBaby(t,dt){
  let bob,tilt,scale=1;
  if(awake){bob=-Math.abs(Math.sin(t/85))*13;tilt=Math.sin(t/65)*.14;scale=1+Math.sin(t/85)*.045}
  else if(stirring){bob=-Math.abs(Math.sin(t/300))*5;tilt=Math.sin(t/340)*.09}
- else{
-  /* Körper hebt sich mit dem Schnarchen */
-  bob=-vol*7+Math.sin(t/780)*2;
-  tilt=Math.sin(t/620)*.04+(noise1(t*.01)-.5)*vol*.08;
-  scale=1+vol*.025;
- }
+ else{bob=-vol*7+Math.sin(t/780)*2;tilt=Math.sin(t/620)*.04+(noise1(t*.01)-.5)*vol*.08;scale=1+vol*.025}
  bob-=babyBounce*10;
  x.fillStyle='rgba(0,0,0,.5)';
  x.beginPath();x.ellipse(bx,by+8,46-bob*.7,9,lineAngle,0,7);x.fill();
-
- /* Schallwellen vom Baby, Größe = Lautstärke */
  if(vol>.08){
   x.strokeStyle=awake?'rgba(255,51,85,.8)':'rgba(174,231,255,.65)';
   x.lineCap='round';
   for(let i=0;i<3;i++){
    let r=34+i*17+vol*22;
-   x.globalAlpha=Math.max(0,vol-.12*i);
-   x.lineWidth=2.5+vol*3;
+   x.globalAlpha=Math.max(0,vol-.12*i);x.lineWidth=2.5+vol*3;
    x.beginPath();x.arc(bx,by-52,r,-.75,.75);x.stroke();
    x.beginPath();x.arc(bx,by-52,r,Math.PI-.75,Math.PI+.75);x.stroke();
   }
   x.globalAlpha=1;
  }
-
  if(!babyReady){
   x.fillStyle='#ffd9b3';x.font='900 15px system-ui';x.textAlign='center';
   x.fillText('baby.jpg fehlt',bx,by-30);x.textAlign='left';return;
@@ -447,10 +562,7 @@ function drawBaby(t,dt){
    x.fillText(i===2?'♪':'Z',bx+34+p*24,by-92-p*42);
   }
   x.globalAlpha=1;
-  if(vol>.22){
-   x.font='900 13px system-ui';x.fillStyle='rgba(190,220,255,.9)';
-   x.fillText('schnarch',bx+38,by-66);
-  }
+  if(vol>.22){x.font='900 13px system-ui';x.fillStyle='rgba(190,220,255,.9)';x.fillText('schnarch',bx+38,by-66)}
  }
  if(awake){
   x.fillStyle='#aee7ff';
@@ -647,9 +759,14 @@ function explode(r,byPlayer){
  let myLine=lineY,myGold=goldAt(px,now);
  let inGold=Math.abs(py-myGold)<24,tooLow=py>myLine;
  if(byPlayer){
+  stats.exploded++;
+  if(r.type==='heuler')stats.heuler++;
+  if(r.type==='zeit')stats.zeit++;
+  if(r.type==='dieter')stats.dieter++;
   combo++;bestCombo=Math.max(bestCombo,combo);
   let pts=80+Math.round((1-py/H)*220)+combo*18+(r.type==='dieter'?420:r.type==='gold'?180:0);
   if(inGold){
+   stats.gold++;
    pts*=2;setMood(.38);lineVel+=95;sCrowd(true);
    showMsg('GOLDBAND x2  +'+pts,'#ffd60a');
    if(Math.random()<.45&&now>waveUntil){
@@ -671,6 +788,7 @@ function explode(r,byPlayer){
    if(baby<=0){baby=0;hud();return endGame('Das Baby ist wach. Die Nacht ist vorbei.')}
   }
  }else{
+  stats.crashes++;
   combo=0;lives--;baby-=18;sCrash();sCrowd(false);
   setMood(-.55);lineVel-=125;dieterUntil=now+5000;
   showMsg(['EINSCHLAG!','DIETER SCHIMPFT!','OH NEIN!'][Math.floor(Math.random()*3)],'#ff3355');
@@ -692,6 +810,7 @@ function explode(r,byPlayer){
 function startGame(){
  initAudio();AC.resume();
  score=0;combo=0;bestCombo=0;lives=3;baby=100;rockets=[];
+ resetStats();
  mood=0;lineY=H*.68;lineVel=0;waveUntil=0;dieterUntil=0;goldOffset=0;
  babyAwakeUntil=0;dieterTextUntil=0;lastBabyState='sleep';slowUntil=0;
  pool.forEach(p=>p.alive=false);smoke.forEach(s=>s.alive=false);
@@ -721,6 +840,7 @@ cv.addEventListener('pointerdown',e=>{
    if(navigator.vibrate)navigator.vibrate(22);
   }
  }else if(best&&best.deflectCd<=0){
+  stats.deflected++;
   let dx=best.px-px,dy=best.py-py;
   let d=Math.max(Math.hypot(dx,dy),1);
   let power=best.type==='dieter'?2.2:best.type==='heuler'?5.2:3.8;
@@ -788,29 +908,24 @@ function loop(t){
  x.globalAlpha=1;x.globalCompositeOperation='source-over';
 
  let vol=babyVolume(t);
-
- /* Fläche unter der Lautstärke-Linie */
  x.beginPath();x.moveTo(0,H);
  for(let px=0;px<=W;px+=6)x.lineTo(px,lineAt(px,t));
  x.lineTo(W,H);x.closePath();
  x.fillStyle=baby<35?'rgba(217,4,41,.26)':vol>.22?'rgba(217,4,41,.18)':'rgba(217,4,41,.10)';
  x.fill();
 
- /* Goldband folgt der zappeligen Linie */
  x.beginPath();
  for(let px=0;px<=W;px+=6){let gy=goldAt(px,t);px===0?x.moveTo(px,gy):x.lineTo(px,gy)}
  x.strokeStyle='rgba(255,214,10,.85)';x.lineWidth=22;
  x.globalAlpha=.20+Math.sin(t/220)*.07;x.stroke();x.globalAlpha=1;
  x.strokeStyle='#ffd60a';x.lineWidth=2.5;x.setLineDash([3,9]);x.stroke();x.setLineDash([]);
 
- /* Rote Linie: Baby-Lautstärke, mit Glow je nach Pegel */
  x.beginPath();
  for(let px=0;px<=W;px+=4){let ly=lineAt(px,t);px===0?x.moveTo(px,ly):x.lineTo(px,ly)}
  x.strokeStyle='rgba(255,51,85,.35)';x.lineWidth=7+vol*10;x.lineJoin='round';x.stroke();
  x.strokeStyle=baby<35?'#ff1744':vol>.22?'#ff3355':'#ff6b81';
  x.lineWidth=2.6+vol*2.2;x.stroke();
 
- /* Pegel-Anzeige links */
  x.fillStyle='rgba(255,255,255,.18)';
  x.beginPath();x.roundRect(12,lineY-54,8,108,4);x.fill();
  x.fillStyle=vol>.65?'#ff1744':vol>.3?'#ffd60a':'#2a9d8f';
@@ -886,4 +1001,11 @@ function loop(t){
  x.restore();requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
+
+if('serviceWorker' in navigator){
+ window.addEventListener('load',()=>{
+  navigator.serviceWorker.register('./service-worker.js')
+   .catch(err=>console.warn('Service Worker Fehler:',err));
+ });
+}
 </script></body></html>
