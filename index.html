@@ -21,7 +21,7 @@ canvas{width:100%;height:100dvh;display:block;touch-action:none}
 #babyFill{height:100%;width:100%;background:linear-gradient(90deg,#d90429,#ffd60a,#2a9d8f);transition:width .25s}
 #babyLabel{text-align:center;font-size:12px;font-weight:800;letter-spacing:2px;margin-top:4px;text-shadow:0 2px 8px #000}
 #msg{position:absolute;top:23%;left:0;right:0;text-align:center;font-size:29px;font-weight:1000;text-shadow:0 4px 22px #000;pointer-events:none;opacity:0;transition:opacity .18s}
-#version{position:absolute;bottom:calc(8px + env(safe-area-inset-bottom));right:12px;font-size:11px;color:rgba(255,255,255,.55);pointer-events:none}
+#version{position:absolute;bottom:calc(8px + env(safe-area-inset-bottom));right:12px;font-size:11px;color:rgba(255,255,255,.55);pointer-events:auto;padding:8px}
 #overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 26%,rgba(80,35,130,.5),rgba(3,4,12,.88) 72%);text-align:center;overflow:auto;padding:calc(24px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom))}
 .box{width:100%;max-width:440px}
 .logo{font-size:50px;font-weight:1000;line-height:.95;background:linear-gradient(180deg,#fff,#ffd60a 55%,#ff7b00);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 20px rgba(255,150,0,.5))}
@@ -41,14 +41,23 @@ td:last-child{text-align:right;font-weight:900}tr.me{color:#ffd60a}
 <div id="top"><div id="score">0</div><div id="time">60</div><div id="lives">♥♥♥</div></div>
 <div id="baby"><div id="babyFill"></div></div>
 <div id="babyLabel">BABY SCHLÄFT</div>
+<button id="soundBtn" onclick="toggleSound()" style="pointer-events:auto;background:rgba(18,24,56,.85);box-shadow:none;font-size:15px;padding:7px 13px;margin-top:8px">🔊 Ton</button>
 </div>
 <div id="msg"></div><div id="version"></div>
+<div id="updateBar" style="display:none;position:absolute;left:12px;right:12px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:20;background:linear-gradient(180deg,#1e2a5a,#101a45);border:1px solid #ffd60a;border-radius:18px;padding:14px;text-align:center;box-shadow:0 12px 36px rgba(0,0,0,.6)">
+ <div style="font-weight:1000;color:#ffd60a">🎆 Neue Version verfügbar</div>
+ <div class="small" style="margin:5px 0 11px">Ein Update für die Nachtwache ist bereit.</div>
+ <button onclick="applyUpdate()" style="font-size:16px;padding:12px 24px">Jetzt aktualisieren</button>
+ <button onclick="hideUpdate()" style="background:none;box-shadow:none;color:#9fb0e8;font-size:14px;padding:12px">Später</button>
+</div>
 <div id="overlay"><div class="box" id="box"></div></div>
 </div>
 
 <script>
-const VERSION='1.7.1';
+const VERSION='1.8.0';
+const GAME_URL=new URL('./',window.location.href).href;
 const RELEASES=[
+ ['1.8.0','PWA-Update erkennen und ausführen, Spiel-Link auf der Urkunde, Pause bei App-Wechsel, Ton-Schalter, Finale mit doppelten Punkten'],
  ['1.7.1','Oberer Balken mit Safe-Area, Dieter kommt von links und warnt vor dem Start, Urkunde im Silvester-Style'],
  ['1.7.0','PWA: Als App installieren, offline spielbar, App-Icon, Urkunde als PNG per WhatsApp teilen'],
  ['1.6.0','Rote Linie ist Baby-Lautstärke: Schnarchen zappelt, Schreien schlägt aus, Dieter.jpg mit großem D'],
@@ -111,6 +120,8 @@ let W,H,bg,rockets=[],score=0,combo=0,bestCombo=0,lives=3,baby=100,shake=0,flash
 let playing=false,endAt=0,spawnAt=0,wind=0,quality=.65,fpsAvg=60,lastFrame=performance.now(),fc=0;
 let mood=0,lineY=0,lineVel=0,waveAmp=0,wavePhase=0,waveUntil=0,dieterUntil=0,goldOffset=0;
 let babyAwakeUntil=0,lastBabyState='sleep',dieterText='',dieterTextUntil=0,dieterDuration=2600,slowUntil=0;
+let finaleAnnounced=false,hiddenAt=0,partyUntil=0,versionTaps=0;
+let soundOn=localStorage.getItem('nachtwache_sound')!=='aus';
 const DIETER_SPRUECHE=['RUHE DA UNTEN!','MEIN DACH!','ICH RUF DIE POLIZEI!','DAS BABY!!','WER WAR DAS?!','SILVESTER IST VORBEI!'];
 
 let stats=null;
@@ -118,6 +129,19 @@ function resetStats(){
  stats={exploded:0,deflected:0,gold:0,heuler:0,zeit:0,dieter:0,crashes:0,babyMin:100};
 }
 resetStats();
+
+/* PAUSE BEI APP-WECHSEL */
+document.addEventListener('visibilitychange',()=>{
+ if(!playing)return;
+ if(document.hidden){
+  hiddenAt=performance.now();
+ }else if(hiddenAt){
+  let paused=performance.now()-hiddenAt;
+  endAt+=paused;spawnAt+=paused;
+  dieterTextUntil+=paused;babyAwakeUntil+=paused;slowUntil+=paused;
+  hiddenAt=0;
+ }
+});
 
 /* BABY-LAUTSTÄRKE */
 function babyVolume(t){
@@ -209,11 +233,20 @@ rs();addEventListener('resize',rs);
 
 /* SOUND */
 let AC,master,reverb;
+function toggleSound(){
+ soundOn=!soundOn;
+ localStorage.setItem('nachtwache_sound',soundOn?'an':'aus');
+ document.getElementById('soundBtn').textContent=soundOn?'🔊 Ton':'🔇 Stumm';
+ if(master)master.gain.value=soundOn?.95:0;
+}
 function initAudio(){
  if(AC)return;AC=new(window.AudioContext||window.webkitAudioContext)();
  const comp=AC.createDynamicsCompressor();
  comp.threshold.value=-15;comp.ratio.value=9;comp.attack.value=.002;comp.release.value=.3;
- master=AC.createGain();master.gain.value=.95;master.connect(comp).connect(AC.destination);
+ master=AC.createGain();master.gain.value=.95;
+ if(!soundOn)master.gain.value=0;
+ document.getElementById('soundBtn').textContent=soundOn?'🔊 Ton':'🔇 Stumm';
+ master.connect(comp).connect(AC.destination);
  reverb=AC.createConvolver();
  const len=AC.sampleRate*2.4,buf=AC.createBuffer(2,len,AC.sampleRate);
  for(let ch=0;ch<2;ch++){let d=buf.getChannelData(ch);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3)}
@@ -475,7 +508,9 @@ function makeCertificate(){
   g.fillText(String(value),bx+392,by+31);
  });
  g.textAlign='center';g.fillStyle='#ffe66d';g.font='800 28px system-ui';
- g.fillText('🎆 '+new Date().toLocaleDateString('de-DE')+' • Version '+VERSION+' 🎆',540,1274);
+ g.fillText('🎆 '+new Date().toLocaleDateString('de-DE')+' • Version '+VERSION+' 🎆',540,1258);
+ g.fillStyle='#aee7ff';g.font='700 25px system-ui';
+ g.fillText(GAME_URL.replace(/^https?:\/\//,''),540,1296);
  g.save();g.translate(918,318);g.rotate(.22);
  g.fillStyle='#c4002f';g.beginPath();g.arc(0,0,78,0,7);g.fill();
  g.strokeStyle='#ffd60a';g.lineWidth=5;g.beginPath();g.arc(0,0,65,0,7);g.stroke();
@@ -488,7 +523,7 @@ async function shareCertificate(){
  let canvas=makeCertificate();
  let blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
  let file=new File([blob],'nachtwache-urkunde.png',{type:'image/png'});
- let text=`🏆 Nachtwache Eichstätt: ${score} Punkte, beste Combo x${bestCombo}. Baby ${stats.babyMin>35?'hat geschlafen':'ist aufgewacht'}!`;
+ let text=`🏆 Nachtwache Eichstätt: ${score} Punkte, beste Combo x${bestCombo}. Baby ${stats.babyMin>35?'hat geschlafen':'ist aufgewacht'}!\n🎆 Spiel selbst: ${GAME_URL}`;
  if(navigator.canShare&&navigator.canShare({files:[file]})){
   try{await navigator.share({files:[file],title:'Nachtwache Urkunde',text});return}
   catch(e){if(e.name==='AbortError')return}
@@ -502,6 +537,28 @@ async function shareCertificate(){
 
 showStart();
 document.getElementById('version').textContent='v'+VERSION;
+document.getElementById('soundBtn').textContent=soundOn?'🔊 Ton':'🔇 Stumm';
+
+/* ÜBERRASCHUNG */
+document.getElementById('version').addEventListener('click',()=>{
+ versionTaps++;
+ if(versionTaps>=5){
+  versionTaps=0;
+  partyUntil=performance.now()+12000;
+  showMsg('🎉 PARTY-MODUS 🎉','#ffd60a');
+  sCrowd(true);
+  for(let i=0;i<130;i++){
+   spawn({
+    x:Math.random()*W,y:H*.25+Math.random()*H*.4,
+    vx:(Math.random()-.5)*420,vy:(Math.random()-.7)*420,
+    k:1.6,life:70+Math.random()*60,
+    c:FX[Math.floor(Math.random()*FX.length)],r:2.4
+   });
+  }
+  if(navigator.vibrate)navigator.vibrate([50,40,50,40,120]);
+ }
+ setTimeout(()=>versionTaps=0,1600);
+});
 
 let msgTimer=null;
 function showMsg(txt,color='#fff'){
@@ -633,7 +690,6 @@ function drawBaby(t,dt){
  }
 }
 
-/* DIETER KOMMT VON LINKS */
 function drawDieter(t){
  if(t>dieterTextUntil)return;
  let p=Math.min((dieterTextUntil-t)/400,1);
@@ -834,6 +890,8 @@ function explode(r,byPlayer){
    if(combo===5){showMsg('COMBO x5','#ffd60a');sCrowd(true)}
    else if(combo===10)showMsg('UNAUFHALTSAM','#ff8fa3');
   }
+  let remainNow=(endAt-performance.now())/1000;
+  if(remainNow<=10&&remainNow>0)pts*=2;
   score+=pts;sHit(combo);
   if(r.type==='zeit'){endAt+=4000;slowUntil=now+3000;showMsg('+4 SEKUNDEN','#22d3ee');sZeit()}
   if(r.type==='heuler'){score+=120;showMsg('HEULER +120','#f1fa8c')}
@@ -866,7 +924,7 @@ function explode(r,byPlayer){
 function startGame(){
  initAudio();AC.resume();
  score=0;combo=0;bestCombo=0;lives=3;baby=100;rockets=[];
- resetStats();
+ resetStats();finaleAnnounced=false;
  mood=0;lineY=H*.68;lineVel=0;waveUntil=0;dieterUntil=0;goldOffset=0;
  babyAwakeUntil=0;lastBabyState='sleep';slowUntil=0;
  pool.forEach(p=>p.alive=false);smoke.forEach(s=>s.alive=false);
@@ -946,6 +1004,12 @@ function loop(t){
   let remain=Math.min(60,Math.max(0,(endAt-performance.now())/1000));
   document.getElementById('time').textContent=Math.ceil(remain);
   document.getElementById('time').style.color=remain<=10?'#ff3355':'#fff';
+  if(remain<=10&&remain>0&&!finaleAnnounced){
+   finaleAnnounced=true;
+   showMsg('FINALE! DOPPELTE PUNKTE','#ffd60a');
+   sCrowd(true);
+   if(navigator.vibrate)navigator.vibrate([40,30,80]);
+  }
   let elapsed=Math.max(0,60-remain),interval=Math.max(430,1250-elapsed*14);
   if(performance.now()>=spawnAt){
    spawnRocket();
@@ -986,7 +1050,9 @@ function loop(t){
  x.beginPath();
  for(let px=0;px<=W;px+=4){let ly=lineAt(px,t);px===0?x.moveTo(px,ly):x.lineTo(px,ly)}
  x.strokeStyle='rgba(255,51,85,.35)';x.lineWidth=7+vol*10;x.lineJoin='round';x.stroke();
- x.strokeStyle=baby<35?'#ff1744':vol>.22?'#ff3355':'#ff6b81';
+ x.strokeStyle=performance.now()<partyUntil
+  ?FX[Math.floor(t/140)%FX.length]
+  :baby<35?'#ff1744':vol>.22?'#ff3355':'#ff6b81';
  x.lineWidth=2.6+vol*2.2;x.stroke();
 
  x.fillStyle='rgba(255,255,255,.18)';
@@ -1065,10 +1131,44 @@ function loop(t){
 }
 requestAnimationFrame(loop);
 
+/* PWA UPDATE ERKENNEN UND AUSFÜHREN */
+let waitingWorker=null,updating=false;
+function showUpdate(worker){
+ waitingWorker=worker;
+ document.getElementById('updateBar').style.display='block';
+}
+function hideUpdate(){
+ document.getElementById('updateBar').style.display='none';
+}
+function applyUpdate(){
+ if(!waitingWorker){location.reload();return}
+ updating=true;
+ waitingWorker.postMessage({type:'SKIP_WAITING'});
+}
 if('serviceWorker' in navigator){
- window.addEventListener('load',()=>{
-  navigator.serviceWorker.register('./service-worker.js')
-   .catch(err=>console.warn('Service Worker Fehler:',err));
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{
+  if(updating)location.reload();
+ });
+ window.addEventListener('load',async()=>{
+  try{
+   let reg=await navigator.serviceWorker.register('./service-worker.js');
+   if(reg.waiting&&navigator.serviceWorker.controller)showUpdate(reg.waiting);
+   reg.addEventListener('updatefound',()=>{
+    let worker=reg.installing;
+    if(!worker)return;
+    worker.addEventListener('statechange',()=>{
+     if(worker.state==='installed'&&navigator.serviceWorker.controller){
+      showUpdate(worker);
+     }
+    });
+   });
+   setInterval(()=>reg.update().catch(()=>{}),60000);
+   document.addEventListener('visibilitychange',()=>{
+    if(!document.hidden)reg.update().catch(()=>{});
+   });
+  }catch(err){
+   console.warn('Service Worker Fehler:',err);
+  }
  });
 }
 </script></body></html>
