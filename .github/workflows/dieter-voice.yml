@@ -12,7 +12,6 @@ permissions:
 jobs:
   voice:
     runs-on: ubuntu-latest
-
     steps:
       - name: Repo auschecken
         uses: actions/checkout@v4
@@ -31,7 +30,6 @@ jobs:
       - name: Dieter Sprüche erzeugen
         run: |
           mkdir -p dieter
-
           cat > phrases.txt <<'EOF'
           ruhe|Ruhe... da unten!
           dach|Mein Dach! Ja, spinnt ihr denn?
@@ -59,11 +57,87 @@ jobs:
           landrat|Ich meld das dem Landrat!
           weck|Weck ja das Baby nicht, hörst du?
           gut|Ok... das war gut!
+          unistadt|Kleinste Universitätsstadt Europas, und so ein Lärm!
+          archaeopteryx|Der Archaeopteryx im Jura-Museum ist wach!
+          urvogel|Selbst der Urvogel dreht sich im Stein um!
+          juravenator|Der Juravenator knurrt schon!
+          engel|Fünfhundertsiebenundsechzig Engel halten sich die Ohren zu!
+          schutzengel|Die Schutzengelkirche zittert!
+          gabrieli|Gabriel de Gabrieli dreht sich im Grab um!
+          pedetti|Maurizio Pedetti hätte das nicht erlaubt!
+          engeljakob|Jakob Engel, schau dir das an!
+          barock|Barockstadt, kein Kriegsschauplatz!
+          dreissig|1634 war schlimm genug!
+          schweden|Die Schweden waren leiser!
+          walburga|Die heilige Walburga hört alles!
+          willibald|Willibald hat hier Ruhe gewollt!
+          bonifatius|Bonifatius, hilf!
+          karlsgraben|Karl der Große hört das am Karlsgraben!
+          roemer|Die Römer in Pfünz sind wach!
+          limes|Das hört man bis zum Limes!
+          kelten|Die Kelten hätten mehr Anstand gehabt!
+          hortus|Im Hortus Eystettensis fallen die Blätter ab!
+          bastionsgarten|Der Bastionsgarten bebt!
+          brunnen|Der tiefe Brunnen hallt schon!
+          spiegel|Im Spiegelsaal klirren die Spiegel!
+          mariensaeule|Die Mariensäule wackelt!
+          marktplatz|Am Marktplatz fallen die Tassen um!
+          willibaldsbrunnen|Der Willibaldsbrunnen spritzt vor Schreck!
+          hofgarten|Im Hofgarten fliegen die Vögel auf!
+          muschelpavillon|Der Muschelpavillon scheppert!
+          sommerresidenz|In der Sommerresidenz geht das Licht an!
+          notre|Notre Dame hört man bis hier!
+          rebdorf|In Rebdorf bellen die Hunde!
+          marienstein|Bis Marienstein hört man das!
+          blumenberg|Am Blumenberg bröckelt der Kalk!
+          steinbruch|Im Steinbruch lösen sich die Platten!
+          fossil|Da wird noch ein Fossil wach!
+          ammonit|Die Ammoniten rollen schon!
+          flugsaurier|Ein Flugsaurier wäre leiser!
+          quastenflosser|Der Quastenflosser taucht ab!
+          altmuehltal|Das ganze Altmühltal ist wach!
+          radweg|Am Altmühltal-Radweg fallen sie vom Rad!
+          kanu|Die Kanus auf der Altmühl schaukeln!
+          jurabloc|Im Jurabloc fallen sie von der Wand!
+          figurenfeld|Im Figurenfeld wackeln die Steinfiguren!
+          pappenheimer|Der Pappenheimer Altar zittert!
+          siboto|Die Siboto-Madonna schaut streng!
+          domplatz|Am Domplatz ist die Hölle los!
+          leonrod|Am Leonrodplatz scheppern die Fenster!
+          rossmarkt|Am Roßmarkt ist kein Pferd mehr ruhig!
+          westenvorstadt|Die Westenvorstadt ist wach!
+          kapuziner|Die Kapuziner beten schon!
+          heiliggrab|Am Heiligen Grab hallt es!
+          studenten|Die Studenten schreiben morgen Klausur!
+          katholischeuni|Einzige katholische Uni, und so ein Krach!
+          seminar|Im Priesterseminar geht das Licht an!
+          trompete|Vor der Trompete klirren die Gläser!
+          adler|Im Hotel Adler fallen die Bilder runter!
+          schoenblick|Vom Schönblick sieht man euer Chaos!
+          bahnhof|Am Bahnhof Stadt hört man das auch!
+          bahnhof2|Eichstätt Bahnhof ist weit weg, zum Glück!
+          kipfenberg|Bis Kipfenberg hört man das!
+          pappenheim|In Pappenheim wackeln die Fenster!
+          solnhofen|In Solnhofen bröckelt der Plattenkalk!
+          workerszell|In Workerszell ist der Urvogel wach!
+          eistatt|Seit Eistatt war es hier nicht so laut!
+          siebenhundert|Seit siebenhundertvierzig ist hier Ruhe!
+          stadtrecht|Stadtrecht heißt nicht Krachrecht!
+          muenzrecht|Münzrecht ja, Böllerrecht nein!
+          fuerstbischof|Der Fürstbischof hätte euch verhaftet!
+          residenz|In der Residenz fallen die Kronleuchter fast runter!
+          dieterhund|Mein Hund sitzt unterm Bett!
+          dieterkatze2|Meine Katze ist weg, danke!
+          dieterfenster2|Das Fenster war neu!
+          dietergarten|In meinem Garten liegt der Dreck!
+          dieterbriefkasten|Mein Briefkasten hat eine Delle!
+          dieterschlaf|Ich muss morgen früh raus!
+          dieterkaffee|Mein Kaffee ist verschüttet!
+          dieterzeitung|Meine Zeitung ist weggeflogen!
           EOF
 
           while IFS='|' read -r name text; do
             echo "Erzeuge $name: $text"
-
             edge-tts \
               --voice de-DE-ConradNeural \
               --rate=-6% \
@@ -84,58 +158,29 @@ jobs:
         run: |
           cat > make_baby.py <<'PY'
           import math, wave, struct
-
-          sample_rate = 44100
-          duration = 2.3
-          frames = []
-
-          for n in range(int(sample_rate * duration)):
-              t = n / sample_rate
-              cry = int(t / 0.52)
-              ct = t - cry * 0.52
-
-              if ct > 0.48:
-                  value = 0.0
+          sample_rate=44100;duration=2.3;frames=[]
+          for n in range(int(sample_rate*duration)):
+              t=n/sample_rate;cry=int(t/0.52);ct=t-cry*0.52
+              if ct>0.48:
+                  value=0.0
               else:
-                  base = 720 + cry * 70
-                  if ct < 0.13:
-                      freq = base * (0.82 + (1.28 - 0.82) * ct / 0.13)
-                  elif ct < 0.34:
-                      freq = base * (1.28 + (0.94 - 1.28) * (ct - 0.13) / 0.21)
-                  else:
-                      freq = base * (0.94 + (0.72 - 0.94) * (ct - 0.34) / 0.14)
-
-                  freq += math.sin(t * 2 * math.pi * 28) * 18
-                  phase = 2 * math.pi * freq * t
-
-                  value = (
-                      math.sin(phase) * 0.55 +
-                      math.sin(phase * 2) * 0.28 +
-                      math.sin(phase * 3) * 0.16 +
-                      math.sin(phase * 4.7) * 0.07
-                  )
-
-                  env = min(ct / 0.05, 1.0)
-                  if ct > 0.34:
-                      env *= max(0.0, 1.0 - (ct - 0.34) / 0.14)
-                  value *= env * 0.75
-
-              frames.append(struct.pack("<h", int(max(-1, min(1, value)) * 32767)))
-
-          with wave.open("baby-schrei.wav", "wb") as wav:
-              wav.setnchannels(1)
-              wav.setsampwidth(2)
-              wav.setframerate(sample_rate)
+                  base=720+cry*70
+                  if ct<0.13: freq=base*(0.82+(1.28-0.82)*ct/0.13)
+                  elif ct<0.34: freq=base*(1.28+(0.94-1.28)*(ct-0.13)/0.21)
+                  else: freq=base*(0.94+(0.72-0.94)*(ct-0.34)/0.14)
+                  freq+=math.sin(t*2*math.pi*28)*18
+                  phase=2*math.pi*freq*t
+                  value=(math.sin(phase)*0.55+math.sin(phase*2)*0.28+math.sin(phase*3)*0.16+math.sin(phase*4.7)*0.07)
+                  env=min(ct/0.05,1.0)
+                  if ct>0.34: env*=max(0.0,1.0-(ct-0.34)/0.14)
+                  value*=env*0.75
+              frames.append(struct.pack("<h",int(max(-1,min(1,value))*32767)))
+          with wave.open("baby-schrei.wav","wb") as wav:
+              wav.setnchannels(1);wav.setsampwidth(2);wav.setframerate(sample_rate)
               wav.writeframes(b"".join(frames))
           PY
-
           python make_baby.py
-
-          ffmpeg -y -i baby-schrei.wav \
-            -af "volume=1.5" \
-            -codec:a libmp3lame -q:a 4 \
-            baby-schrei.mp3
-
+          ffmpeg -y -i baby-schrei.wav -af "volume=1.5" -codec:a libmp3lame -q:a 4 baby-schrei.mp3
           rm baby-schrei.wav make_baby.py
 
       - name: Audiodateien committen
@@ -146,6 +191,6 @@ jobs:
           if git diff --cached --quiet; then
             echo "Keine Änderungen"
           else
-            git commit -m "Dieter Stimme mit Edge TTS menschlich erzeugt [skip ci]"
+            git commit -m "Dieter viele neue Eichstätt Sprüche [skip ci]"
             git push
           fi
