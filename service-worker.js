@@ -11,6 +11,8 @@ const FILES = [
   './icon-512.png'
 ];
 
+/* Neue Version installieren, aber noch NICHT aktivieren.
+   Sie wartet, bis der Spieler auf "Jetzt aktualisieren" tippt. */
 self.addEventListener('install', event => {
   event.waitUntil(
     caches.open(CACHE).then(async cache => {
@@ -21,10 +23,18 @@ self.addEventListener('install', event => {
           console.warn('Nicht gecacht:', file);
         }
       }
-    }).then(() => self.skipWaiting())
+    })
   );
 });
 
+/* Nachricht vom Spiel: Spieler hat "Jetzt aktualisieren" getippt */
+self.addEventListener('message', event => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
+});
+
+/* Aktiv werden: alte Caches löschen, Kontrolle übernehmen */
 self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys()
@@ -35,6 +45,7 @@ self.addEventListener('activate', event => {
   );
 });
 
+/* Offline spielen: erst Cache, dann Netzwerk, Cache aktualisieren */
 self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return;
 
